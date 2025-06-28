@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<!--
+  ~ Copyright © 2025 TheFinnaCompany Ltd. All rights reserved.
+  ~ This file is proprietary and confidential. By accessing, using, or modifying this file, you agree to the following:
+  ~ 1. All intellectual property rights are owned exclusively by TheFinnaCompany Ltd.
+  ~ 2. This file is intended solely for internal use within TheFinnaCompany Ltd.
+  ~    Unauthorized distribution, modification, or external use is strictly prohibited.
+  ~ 3. All contributions (code, documentation, etc.) become the sole property of TheFinnaCompany Ltd.
+  ~ 4. Internal confidentiality and non-disclosure agreements fully apply to this file.
+  ~ 5. Any unauthorized use or disclosure may result in legal consequences.
+  ~ For questions or policy clarifications, contact: engineering@finnacloud.com
+  -->
+
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
@@ -65,6 +77,7 @@
                 <dependency>
                     <groupId>org.junit.platform</groupId>
                     <artifactId>junit-platform-launcher</artifactId>
+                    <version>1.13.1</version>
                     <scope>test</scope>
                 </dependency>
             </dependencies>
@@ -203,6 +216,29 @@
             <version>2.12.1</version>
         </dependency>
 
+
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>29.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+
+        <!-- https://mvnrepository.com/artifact/jakarta.persistence/jakarta.persistence-api -->
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <version>3.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+            <version>3.5.3</version>
+        </dependency>
 
         <dependency>
             <groupId>com.stripe</groupId>

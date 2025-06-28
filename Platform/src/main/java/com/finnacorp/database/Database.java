@@ -1,0 +1,39 @@
+/*
+ * Copyright © 2025 TheFinnaCompany Ltd. All rights reserved.
+ * This file is proprietary and confidential. By accessing, using, or modifying this file, you agree to the following:
+ * 1. All intellectual property rights are owned exclusively by TheFinnaCompany Ltd.
+ * 2. This file is intended solely for internal use within TheFinnaCompany Ltd.
+ *    Unauthorized distribution, modification, or external use is strictly prohibited.
+ * 3. All contributions (code, documentation, etc.) become the sole property of TheFinnaCompany Ltd.
+ * 4. Internal confidentiality and non-disclosure agreements fully apply to this file.
+ * 5. Any unauthorized use or disclosure may result in legal consequences.
+ * For questions or policy clarifications, contact: engineering@finnacloud.com
+ */
+
+package com.finnacorp.database;
+
+import com.finnacorp.models.BillingMethod;
+import com.finnacorp.models.User;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface Database {
+	boolean setup(String url, String username, String password);
+
+	boolean disconnect();
+
+	UUID createNewUser(String username, String email, String password, String verificationCode) throws Exception;
+
+	boolean setIsVerified(UUID uuid, boolean isVerified) throws Exception;
+
+	User getUserByEmail(String email);
+
+	User getUserByUUID(UUID uuid);
+
+	boolean setVerificationCode(UUID uuid, String verificationCode);
+
+	List<BillingMethod> getBillingMethods(User user) throws Exception;
+
+	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
+}

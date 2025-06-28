@@ -1,0 +1,229 @@
+/*
+ * Copyright © 2025 TheFinnaCompany Ltd. All rights reserved.
+ * This file is proprietary and confidential. By accessing, using, or modifying this file, you agree to the following:
+ * 1. All intellectual property rights are owned exclusively by TheFinnaCompany Ltd.
+ * 2. This file is intended solely for internal use within TheFinnaCompany Ltd.
+ *    Unauthorized distribution, modification, or external use is strictly prohibited.
+ * 3. All contributions (code, documentation, etc.) become the sole property of TheFinnaCompany Ltd.
+ * 4. Internal confidentiality and non-disclosure agreements fully apply to this file.
+ * 5. Any unauthorized use or disclosure may result in legal consequences.
+ * For questions or policy clarifications, contact: engineering@finnacloud.com
+ */
+
+package com.finnacorp.database;
+
+import com.finnacorp.Logger;
+import com.finnacorp.models.BillingMethod;
+import com.finnacorp.models.User;
+import com.finnacorp.security.Hash;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+public class PostgreSQL implements Database {
+
+	private HikariDataSource dataSource;
+
+	public boolean setup(String url, String username, String password) {
+		try {
+			HikariConfig config = new HikariConfig();
+			config.setJdbcUrl(url);
+			config.setUsername(username);
+			config.setPassword(password);
+			config.setMaximumPoolSize(100);
+			config.setMinimumIdle(5);
+			config.setIdleTimeout(600000);
+			config.setConnectionTimeout(30000);
+
+			dataSource = new HikariDataSource(config);
+			new Logger(Logger.LogLevel.INFO, "Connection pool created.").log();
+			return true;
+		} catch (Exception e) {
+			new Logger(Logger.LogLevel.ERROR, "Error setting up connection pool: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	private Connection getConnection() throws SQLException {
+		return dataSource.getConnection();
+	}
+
+	public boolean disconnect() {
+		if (dataSource != null) {
+			dataSource.close();
+			new Logger(Logger.LogLevel.INFO, "Disconnected from PostgreSQL.").log();
+			return true;
+		}
+		return false;
+	}
+
+	public UUID createNewUser(String username, String email, String password, String verificationCode) throws Exception {
+		if (username == null || email == null || password == null || verificationCode == null) {
+			throw new IllegalArgumentException("One or more input parameters are null");
+		}
+
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "INSERT INTO pub.users (email, password_hash, verification_code, uuid, display_name) VALUES (?, ?, ?, ?, ?)")) {
+			UUID uuid = UUID.randomUUID();
+			statement.setString(1, email);
+			statement.setString(2, Hash.BcryptHash(password));
+			statement.setString(3, verificationCode);
+			statement.setObject(4, uuid, Types.OTHER);
+			statement.setString(5, username);
+			statement.executeUpdate();
+
+			return uuid;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error creating new user: " + e.getMessage()).log();
+			throw new Exception(e.getMessage());
+		}
+	}
+
+	@Override
+	public boolean setVerificationCode(UUID uuid, String verificationCode) {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "UPDATE pub.users SET verification_code = ? WHERE uuid = ?")) {
+			statement.setString(1, verificationCode);
+			statement.setObject(2, uuid, Types.OTHER);
+			statement.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error setting verification code: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public User getUserByEmail(String email) {
+		String query = "SELECT * FROM pub.users WHERE email = ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, email);
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				User user = new User();
+				user.setUuid(UUID.fromString(resultSet.getString("uuid")));
+				user.setEmail(resultSet.getString("email"));
+				user.setPassword_hash(resultSet.getString("password_hash"));
+				user.setC_date(resultSet.getString("c_date"));
+				user.setIs_verified(resultSet.getBoolean("isverified"));
+				user.setDisplay_name(resultSet.getString("display_name"));
+				user.setVerification_code(resultSet.getString("verification_code"));
+				return user;
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting user by email: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	@Override
+	public User getUserByUUID(UUID uuid) {
+		String query = "SELECT * FROM pub.users WHERE uuid = ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				User user = new User();
+				user.setUuid(UUID.fromString(resultSet.getString("uuid")));
+				user.setEmail(resultSet.getString("email"));
+				user.setPassword_hash(resultSet.getString("password_hash"));
+				user.setC_date(resultSet.getString("c_date"));
+				user.setIs_verified(resultSet.getBoolean("isverified"));
+				user.setDisplay_name(resultSet.getString("display_name"));
+				user.setVerification_code(resultSet.getString("verification_code"));
+				return user;
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting user by UUID: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	public boolean setIsVerified(UUID uuid, boolean isVerified) throws Exception {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "UPDATE pub.users SET isverified = ? WHERE uuid = ?")) {
+			statement.setBoolean(1, isVerified);
+			statement.setObject(2, uuid, Types.OTHER);
+			int rowsUpdated = statement.executeUpdate();
+			if (rowsUpdated == 0) {
+				throw new Exception("user_not_found");
+			}
+			return true;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error setting isVerified: " + e.getMessage()).log();
+			if (e.getMessage().contains("user_not_found")) {
+				throw new Exception("user_not_found");
+			}
+			return false;
+		}
+	}
+
+
+	@Override
+	public List<BillingMethod> getBillingMethods(User user) throws Exception {
+		String query = "SELECT * FROM pub.billingmethods WHERE useruuid = ? ORDER BY id";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			List<BillingMethod> billingMethods = new ArrayList<>();
+			Integer cId = 0;
+			if (resultSet.next()) {
+				do {
+					cId++;
+					BillingMethod billingMethod = new BillingMethod();
+					billingMethod.setId(resultSet.getInt("id"));
+					billingMethod.setcCardId(cId);
+					billingMethod.setUseruuid(user.getUuid());
+					billingMethod.setBrand(resultSet.getString("brand"));
+					billingMethod.setDisplayname(resultSet.getString("displayname"));
+					billingMethod.setExp(resultSet.getString("exp"));
+					billingMethod.setLast4(resultSet.getString("last4"));
+					billingMethod.setCustomerid(resultSet.getString("customerid"));
+					billingMethod.setSource(resultSet.getString("source"));
+					billingMethods.add(billingMethod);
+				} while (resultSet.next());
+				return billingMethods;
+			} else {
+				new Logger(Logger.LogLevel.INFO, "No billing methods found for user: " + user.getEmail()).log();
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting user by UUID: " + e.getMessage()).log();
+		}
+		return null;
+//		return new BillingMethod[0];
+	}
+
+	@Override
+	public boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception {
+		if (user == null || billingMethod == null) {
+			throw new IllegalArgumentException("User or BillingMethod is null");
+		}
+
+		String query = "INSERT INTO pub.billingmethods (useruuid, customerid, source, brand, exp, last4, displayname) VALUES (?, ?, ?, ?, ?, ?, ?)";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			statement.setString(2, billingMethod.getCustomerid());
+			statement.setString(3, billingMethod.getSource());
+			statement.setString(4, billingMethod.getBrand());
+			statement.setString(5, billingMethod.getExp());
+			statement.setString(6, billingMethod.getLast4());
+			statement.setString(7, billingMethod.getDisplayname());
+			int rowsInserted = statement.executeUpdate();
+			return rowsInserted > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error adding billing method: " + e.getMessage()).log();
+			throw new Exception(e.getMessage());
+		}
+	}
+}
