@@ -1,0 +1,24 @@
+[
+  {
+    "id": 101,
+    "name": "Pancakes",
+    "description": "Fluffy pancakes with syrup",
+    "price": 5.99,
+    "priority": 1,
+    "imageref": "66b74925-6b2a-4e9f-b900-948070a2d46a"
+  },
+  {
+    "id": 102,
+    "name": "Omelette",
+    "description": "Three-egg omelette with cheese",
+    "price": 6.99,
+    "priority": 2,
+    "imageref": "73e66d1a-959a-451a-b00e-9b1a3e4669d7"
+  }
+]
+// imageref is a UUID that we can requets from the server to get the image
+// like this, http://localhost/api/v1/storage/uuid/66b74925-6b2a-4e9f-b900-948070a2d46a
+// the response is for example: {"url":"https://finnacorp.s3.il-central-1.amazonaws.com/e82f9b94-9889-4afa-b581-d4fd18d205b2?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20241214T191207Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Credential=AKIAQR5EO6NVU4BUIYSA%2F20241214%2Fil-central-1%2Fs3%2Faws4_request&X-Amz-Signature=fcb07ab463769225f6e1e05f093df0eeccc31ef5b174e46b447f1c8828eb7320","success":true,"expires":"2024-12-14T20:12:07.974+00:00"}
+// get the url and request image from there
+
+// priority is the order in which the items should be displayed
