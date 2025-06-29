@@ -68,16 +68,16 @@ public class ChargeClient {
 	 * @param price the amount to charge in GBP
 	 * @return true if the charge was successful, false otherwise
 	 */
-	public Boolean chargeCard(int cid, Money price) {
+	public Charge chargeCard(int cid, Money price) {
 		try {
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
-				return false; // Invalid card ID
+				return null;
 			}
 
 			String[] exp = method.getExp().split("/");
 			if (General.isCardExpired(exp[0], exp[1])) {
-				return false; // Card is expired
+				return null;
 			}
 
 			Currency cardCurrency = price.getCurrency();
@@ -105,11 +105,17 @@ public class ChargeClient {
 							.build();
 
 			Charge charge = Charge.create(params);
-			return charge != null && charge.getPaid();
+
+			if (charge != null && charge.getPaid()) {
+				return charge; // Return the successful charge object
+			} else {
+				// Charge failed or was not paid
+				return null;
+			}
 
 		} catch (Exception e) {
 			e.printStackTrace();
-			return false;
+			return null;
 		}
 	}
 

@@ -19,6 +19,7 @@ import com.finnacorp.financial.Money;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
+import com.stripe.model.Charge;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -118,18 +119,21 @@ public class BillingController {
 			if (!cc.doesCardExist(cid)) {
 				return badRequest("Invalid card ID", "invalid_card_id");
 			}
-			Boolean charged = cc.chargeCard(cid, new Money(Currency.TRY, 40.50));
+			Charge cCharge = cc.chargeCard(cid, new Money(Currency.TRY, 40.50));
 			// todo: IMPORTANT NOTE, always take money in TRY according to TCMB rates, we may lose abit but its okay. We must note the rates, gbp and try calculated and store this.
 			// Payments will be delayed by a week, when its a mass-payout, we can collect interest on the money in the meantime.
 
-			if (!charged) {
+			if (!cCharge.getPaid()) {
 				return badRequest("Failed to charge test card", "charge_failed");
 			}
+
+			// we must save chargeId, for refunds
 
 			return ok(Map.of(
 							"success", true,
 							"message", "Test charge successful",
 							"i18n", "billing_test_charge_success",
+							"chargeId", cCharge.getId(),
 							"timestamp", System.currentTimeMillis()
 			));
 		} catch (Exception e) {
