@@ -102,12 +102,13 @@ public class ChargeClient {
 							.setCustomer(method.getCustomerid())
 							.setSource(method.getSource())
 							.setDescription("Payment from " + user.getEmail())
+							.setCapture(true) // Automatically capture the charge
 							.build();
 
 			Charge charge = Charge.create(params);
 
 			if (charge != null && charge.getPaid()) {
-				return charge; // Return the successful charge object
+				return charge.capture(); // Return the successful charge object
 			} else {
 				// Charge failed or was not paid
 				return null;
@@ -118,6 +119,98 @@ public class ChargeClient {
 			return null;
 		}
 	}
+
+	// authorise
+	public Charge authoriseCard(int cid, Money price) {
+		try {
+			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
+			if (method == null) {
+				return null;
+			}
+
+			String[] exp = method.getExp().split("/");
+			if (General.isCardExpired(exp[0], exp[1])) {
+				return null;
+			}
+
+			Currency cardCurrency = price.getCurrency();
+
+			// Stripe requires currency as lowercase ISO code, e.g., "gbp" or "usd"
+			String stripeCurrency;
+
+			// Only GBP and USD are supported; convert if needed
+			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
+				stripeCurrency = cardCurrency.name().toLowerCase();
+			} else {
+				// Convert to GBP as default if not GBP or USD
+				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
+				if (convertedValue == null) return null; // Conversion failed
+				price = new Money(Currency.GBP, convertedValue);
+				stripeCurrency = "gbp";
+			}
+
+			ChargeCreateParams params = ChargeCreateParams.builder()
+							.setAmount(price.getValueInCents())
+							.setCurrency(stripeCurrency)
+							.setCustomer(method.getCustomerid())
+							.setSource(method.getSource())
+							.setDescription("Payment from " + user.getEmail())
+							.setCapture(false)
+							.build();
+
+			Charge charge = Charge.create(params);
+
+			if (charge != null && charge.getPaid()) {
+				return charge;
+			} else {
+				return null;
+			}
+
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
+	/**
+	 * Captures a previously authorized charge.
+	 *
+	 * @param chargeId the ID of the charge to capture
+	 * @return the captured Charge object, or null if the charge was not found or already paid
+	 */
+	public Charge captureCharge(String chargeId) {
+		try {
+			Charge charge = Charge.retrieve(chargeId);
+			if (charge != null) {
+				return charge.capture(); // Capture the charge if it was authorized
+			} else {
+				return null; // Charge not found or already paid
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null; // Error occurred while capturing the charge
+		}
+	}
+
+	/**
+	 * Captures a previously authorized charge.
+	 *
+	 * @param charge the Charge object to capture
+	 * @return the captured Charge object, or null if the charge was not found or already paid
+	 */
+	public Charge captureCharge(Charge charge) {
+		try {
+			if (charge != null) {
+				return charge.capture(); // Capture the charge if it was authorized
+			} else {
+				return null; // Charge not found or already paid
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null; // Error occurred while capturing the charge
+		}
+	}
+
 
 	public Double convert(String originalCurrency, String targetCurrency, Double amount) {
 		// either originalCurrency or targetCurrency must be TRY
