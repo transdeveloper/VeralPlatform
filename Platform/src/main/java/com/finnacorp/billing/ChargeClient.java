@@ -22,13 +22,23 @@ import com.stripe.param.ChargeCreateParams;
 public class ChargeClient {
 	private static User user;
 
+	/**
+	 * Constructor to initialize the ChargeClient with a user.
+	 *
+	 * @param user the user for whom the charge operations will be performed
+	 */
 	public ChargeClient(User user) {
 		ChargeClient.user = user;
 	}
 
+	/**
+	 * Checks if a card with the given ID exists for the user.
+	 *
+	 * @param cid the card ID to check
+	 * @return true if the card exists, false otherwise
+	 */
 	public Boolean doesCardExist(int cid) {
 		try {
-			// Assuming we have a method to get the billing method by ID
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			return method != null; // Returns true if the card exists
 		} catch (Exception e) {
@@ -37,11 +47,17 @@ public class ChargeClient {
 		}
 	}
 
+	/**
+	 * Charges a card with the given ID for the specified price.
+	 *
+	 * @param cid   the card ID to charge
+	 * @param price the amount to charge in GBP
+	 * @return true if the charge was successful, false otherwise
+	 */
 	public Boolean chargeCard(int cid, double price) {
 		// convert double into cents
 		Long amountInCents = Math.round(price * 100);
 		try {
-			// Assuming we have a method to get the billing method by ID
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
 				return false; // Invalid card ID
