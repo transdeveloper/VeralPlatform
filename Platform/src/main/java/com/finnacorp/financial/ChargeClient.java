@@ -91,7 +91,7 @@ public class ChargeClient {
 			} else {
 				// Convert to GBP as default if not GBP or USD
 				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
-				if (convertedValue == null) return false; // Conversion failed
+				if (convertedValue == null) return null; // Conversion failed
 				price = new Money(Currency.GBP, convertedValue);
 				stripeCurrency = "gbp";
 			}
