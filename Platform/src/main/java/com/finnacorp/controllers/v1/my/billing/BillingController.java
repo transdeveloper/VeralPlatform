@@ -13,7 +13,9 @@
 package com.finnacorp.controllers.v1.my.billing;
 
 import com.finnacorp.Main;
-import com.finnacorp.billing.ChargeClient;
+import com.finnacorp.financial.ChargeClient;
+import com.finnacorp.financial.Currency;
+import com.finnacorp.financial.Money;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
@@ -34,21 +36,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/v1/my/billing")
 public class BillingController {
-
-	private static final double STRIPE_PERCENT = 3.5;
-	private static final double FIXED_FEE = 0.20;
-
-	/**
-	 * Calculates the gross charge needed to receive the desired net amount after fees.
-	 *
-	 * @param net      the net amount we want to receive (e.g., £10.00)
-	 * @param percent  the percentage fee charged by the payment processor (e.g., Stripe)
-	 * @param fixedFee the fixed fee charged by the payment processor (e.g., Stripe)
-	 * @return the gross charge amount that should be charged to the customer
-	 */
-	public static double calculateGrossCharge(double net, double percent, double fixedFee) {
-		return (net + fixedFee) / (1 - (percent / 100.0));
-	}
 
 	/**
 	 * Fetches the authenticated user from the security principal.
@@ -131,7 +118,7 @@ public class BillingController {
 			if (!cc.doesCardExist(cid)) {
 				return badRequest("Invalid card ID", "invalid_card_id");
 			}
-			Boolean charged = cc.chargeCard(cid, 0.30);
+			Boolean charged = cc.chargeCard(cid, new Money(Currency.TRY, 40.50));
 
 			if (!charged) {
 				return badRequest("Failed to charge test card", "charge_failed");

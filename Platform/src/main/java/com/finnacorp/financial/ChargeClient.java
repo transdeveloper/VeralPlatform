@@ -10,7 +10,7 @@
  * For questions or policy clarifications, contact: engineering@finnacloud.com
  */
 
-package com.finnacorp.billing;
+package com.finnacorp.financial;
 
 import com.finnacorp.Main;
 import com.finnacorp.helpers.General;
@@ -20,6 +20,8 @@ import com.stripe.model.Charge;
 import com.stripe.param.ChargeCreateParams;
 
 public class ChargeClient {
+	private static final double STRIPE_PERCENT = 3.5;
+	private static final double FIXED_FEE = 0.20;
 	private static User user;
 
 	/**
@@ -29,6 +31,18 @@ public class ChargeClient {
 	 */
 	public ChargeClient(User user) {
 		ChargeClient.user = user;
+	}
+
+	/**
+	 * Calculates the gross charge needed to receive the desired net amount after fees.
+	 *
+	 * @param net      the net amount we want to receive (e.g., £10.00)
+	 * @param percent  the percentage fee charged by the payment processor (e.g., Stripe)
+	 * @param fixedFee the fixed fee charged by the payment processor (e.g., Stripe)
+	 * @return the gross charge amount that should be charged to the customer
+	 */
+	public static double calculateGrossCharge(double net, double percent, double fixedFee) {
+		return (net + fixedFee) / (1 - (percent / 100.0));
 	}
 
 	/**
@@ -54,9 +68,7 @@ public class ChargeClient {
 	 * @param price the amount to charge in GBP
 	 * @return true if the charge was successful, false otherwise
 	 */
-	public Boolean chargeCard(int cid, double price) {
-		// convert double into cents
-		Long amountInCents = Math.round(price * 100);
+	public Boolean chargeCard(int cid, Money price) {
 		try {
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
@@ -68,9 +80,25 @@ public class ChargeClient {
 				return false; // Card is expired
 			}
 
+			Currency cardCurrency = price.getCurrency();
+
+			// Stripe requires currency as lowercase ISO code, e.g., "gbp" or "usd"
+			String stripeCurrency;
+
+			// Only GBP and USD are supported; convert if needed
+			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
+				stripeCurrency = cardCurrency.name().toLowerCase();
+			} else {
+				// Convert to GBP as default if not GBP or USD
+				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
+				if (convertedValue == null) return false; // Conversion failed
+				price = new Money(Currency.GBP, convertedValue);
+				stripeCurrency = "gbp";
+			}
+
 			ChargeCreateParams params = ChargeCreateParams.builder()
-							.setAmount(amountInCents)
-							.setCurrency("GBP")
+							.setAmount(price.getValueInCents())
+							.setCurrency(stripeCurrency)
 							.setCustomer(method.getCustomerid())
 							.setSource(method.getSource())
 							.setDescription("Payment from " + user.getEmail())
@@ -78,9 +106,24 @@ public class ChargeClient {
 
 			Charge charge = Charge.create(params);
 			return charge != null && charge.getPaid();
+
 		} catch (Exception e) {
 			e.printStackTrace();
-			return false; // Error occurred during charge
+			return false;
 		}
+	}
+
+	public Double convert(String originalCurrency, String targetCurrency, Double amount) {
+		// either originalCurrency or targetCurrency must be TRY
+		if (!(originalCurrency.equalsIgnoreCase("TRY") || targetCurrency.equalsIgnoreCase("TRY"))) {
+			return null;
+		}
+
+		String key = originalCurrency.toUpperCase() + "/" + targetCurrency.toUpperCase();
+		Double rate = Main.exchangeRates.get(key);
+
+		if (rate == null) return null; // rate not available
+
+		return amount * rate;
 	}
 }

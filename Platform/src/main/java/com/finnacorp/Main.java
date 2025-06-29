@@ -14,6 +14,7 @@ package com.finnacorp;
 
 import com.finnacorp.database.Database;
 import com.finnacorp.database.PostgreSQL;
+import com.finnacorp.financial.ExchangeRateFetcher;
 import com.stripe.Stripe;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.SpringApplication;
@@ -23,6 +24,8 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
 import java.io.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -36,9 +39,10 @@ public class Main {
 	public static String buildVersion = "0.0.1-SNAPSHOT";
 	public static Boolean isRunning = false;
 	public static Database mainDatabase;
+	public static Map<String, Double> exchangeRates = new HashMap<>();
 	private static ApplicationContext springContext;
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		System.out.printf("""
 								 BusinessPlatform - Internal Software
 							All rights reserved © TheFinnaCompany Ltd 2022-2025.
@@ -67,6 +71,9 @@ public class Main {
 
 		establishDbConnection();
 		Stripe.apiKey = System.getProperty("stripe.private-key");
+
+
+		exchangeRates = ExchangeRateFetcher.getExchangeRates("https://www.tcmb.gov.tr/kurlar/today.xml");
 
 		isRunning = true;
 //		new Thread(CommandListener::commandListener).start();
