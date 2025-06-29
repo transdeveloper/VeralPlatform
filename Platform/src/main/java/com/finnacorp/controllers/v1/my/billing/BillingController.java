@@ -12,6 +12,8 @@
 
 package com.finnacorp.controllers.v1.my.billing;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.finnacorp.Main;
 import com.finnacorp.financial.ChargeClient;
 import com.finnacorp.financial.Currency;
@@ -19,6 +21,7 @@ import com.finnacorp.financial.Money;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
+import com.stripe.exception.InvalidRequestException;
 import com.stripe.model.Charge;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -99,6 +102,7 @@ public class BillingController {
 		}
 	}
 
+	// client places order
 	@GetMapping(value = "/testcharge", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Map<String, Object>> chargeTestCard(@RequestParam("price") Double price,
 	                                                          @RequestParam("cid") Integer cid,
@@ -128,14 +132,57 @@ public class BillingController {
 			}
 
 			// we must save chargeId, for refunds
+			ObjectMapper mapper = new ObjectMapper();
+			JsonNode chargeJson = mapper.readTree(cCharge.toJson());
 
 			return ok(Map.of(
 							"success", true,
 							"message", "Test charge successful",
 							"i18n", "billing_test_charge_success",
+							"amount", cCharge.getAmount() / 100.0, // Convert from cents to GBP
 							"chargeId", cCharge.getId(),
+							"output", chargeJson,
 							"timestamp", System.currentTimeMillis()
 			));
+		} catch (Exception e) {
+			return serverError(e);
+		}
+	}
+
+	// the idea the merchant calls something like this, instead of providing a chargeId just providing a orderid or something
+	@GetMapping(value = "/accept", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Map<String, Object>> chargeTestCard(@RequestParam("id") String chargeId, Principal principal) {
+		if (principal == null) return unauthorized();
+
+		User user = getAuthenticatedUser(principal);
+		if (user == null) return notFound("User not found", "user_not_found");
+
+		try {
+			ChargeClient cc = new ChargeClient(user);
+			Charge getCharge = Charge.retrieve(chargeId);
+			Charge capturedCharge = cc.captureCharge(getCharge);
+
+			if (capturedCharge == null || !capturedCharge.getPaid()) {
+				return badRequest("Charge not found or already captured", "charge_not_found_or_captured");
+			}
+
+			// Convert charge JSON string to a structured JSON object using Jackson
+			ObjectMapper mapper = new ObjectMapper();
+			JsonNode chargeJson = mapper.readTree(capturedCharge.toJson());
+
+			Map<String, Object> response = Map.of(
+							"success", true,
+							"message", "Charge accepted successfully",
+							"i18n", "billing_charge_accepted",
+							"amount", capturedCharge.getAmount() / 100.0,
+							"chargeId", capturedCharge.getId(),
+							"output", chargeJson,
+							"timestamp", System.currentTimeMillis()
+			);
+
+			return ok(response);
+		} catch (InvalidRequestException e) {
+			return badRequest("Error processing charge: " + e.getMessage(), "charge_error");
 		} catch (Exception e) {
 			return serverError(e);
 		}
