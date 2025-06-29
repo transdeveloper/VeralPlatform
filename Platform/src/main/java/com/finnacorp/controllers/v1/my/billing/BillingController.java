@@ -119,6 +119,8 @@ public class BillingController {
 				return badRequest("Invalid card ID", "invalid_card_id");
 			}
 			Boolean charged = cc.chargeCard(cid, new Money(Currency.TRY, 40.50));
+			// todo: IMPORTANT NOTE, always take money in TRY according to TCMB rates, we may lose abit but its okay. We must note the rates, gbp and try calculated and store this.
+			// Payments will be delayed by a week, when its a mass-payout, we can collect interest on the money in the meantime.
 
 			if (!charged) {
 				return badRequest("Failed to charge test card", "charge_failed");
