@@ -121,6 +121,14 @@ public class ChargeClient {
 	}
 
 	// authorise
+
+	/**
+	 * Authorises a card with the given ID for the specified price without capturing it immediately.
+	 *
+	 * @param cid   the card ID to authorise
+	 * @param price the amount to authorise in GBP
+	 * @return the Charge object if successful, null otherwise
+	 */
 	public Charge authoriseCard(int cid, Money price) {
 		try {
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);

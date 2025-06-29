@@ -125,7 +125,7 @@ public class PostgreSQL implements Database {
 
 	@Override
 	public User getUserByUUID(UUID uuid) {
-		String query = "SELECT * FROM pub.users WHERE uuid = ?";
+		String query = "SELECT * FROM pub.users WHERE uuid = ? LIMIT 1";
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setObject(1, uuid, Types.OTHER);
