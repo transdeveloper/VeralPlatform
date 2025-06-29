@@ -203,6 +203,40 @@ public class PostgreSQL implements Database {
 //		return new BillingMethod[0];
 	}
 
+
+	@Override
+	public BillingMethod getBillingMethodByUserAndCid(User user, int cid) throws Exception {
+		// cid is 1-based index, so we offset by (cid - 1)
+		String query = "SELECT * FROM pub.billingmethods WHERE useruuid = ? ORDER BY id LIMIT 1 OFFSET ?";
+
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			statement.setInt(2, cid - 1);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				if (resultSet.next()) {
+					BillingMethod billingMethod = new BillingMethod();
+					billingMethod.setId(resultSet.getInt("id"));
+					billingMethod.setcCardId(cid);
+					billingMethod.setUseruuid(user.getUuid());
+					billingMethod.setBrand(resultSet.getString("brand"));
+					billingMethod.setDisplayname(resultSet.getString("displayname"));
+					billingMethod.setExp(resultSet.getString("exp"));
+					billingMethod.setLast4(resultSet.getString("last4"));
+					billingMethod.setCustomerid(resultSet.getString("customerid"));
+					billingMethod.setSource(resultSet.getString("source"));
+					return billingMethod;
+				}
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting billing method by cid: " + e.getMessage()).log();
+			throw new Exception("Failed to get billing method", e);
+		}
+		return null;
+	}
+
 	@Override
 	public boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception {
 		if (user == null || billingMethod == null) {

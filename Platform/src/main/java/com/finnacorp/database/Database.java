@@ -35,5 +35,8 @@ public interface Database {
 
 	List<BillingMethod> getBillingMethods(User user) throws Exception;
 
+
+	BillingMethod getBillingMethodByUserAndCid(User user, int cid) throws Exception;
+
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
 }

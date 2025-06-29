@@ -13,11 +13,10 @@
 package com.finnacorp.controllers.v1.my.billing;
 
 import com.finnacorp.Main;
+import com.finnacorp.billing.ChargeClient;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
-import com.stripe.model.Charge;
-import com.stripe.param.ChargeCreateParams;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -120,7 +119,7 @@ public class BillingController {
 			return unauthorized();
 		}
 
-		cid = cid - 1;
+//		cid = cid - 1;
 
 		User user = getAuthenticatedUser(principal);
 		if (user == null) {
@@ -128,41 +127,22 @@ public class BillingController {
 		}
 
 		try {
-			List<BillingMethod> methods = Main.mainDatabase.getBillingMethods(user);
-			if (methods == null || methods.isEmpty() || cid < 0 || cid >= methods.size()) {
+			ChargeClient cc = new ChargeClient(user);
+			if (!cc.doesCardExist(cid)) {
 				return badRequest("Invalid card ID", "invalid_card_id");
 			}
+			Boolean charged = cc.chargeCard(cid, 0.30);
 
-			String[] exp = methods.get(cid).getExp().split("/");
-			if (General.isCardExpired(exp[0], exp[1])) {
-				return badRequest("Card is expired", "card_expired");
+			if (!charged) {
+				return badRequest("Failed to charge test card", "charge_failed");
 			}
 
-			BillingMethod method = methods.get(cid);
-			double gross = calculateGrossCharge(price, STRIPE_PERCENT, FIXED_FEE);
-
-			ChargeCreateParams params = ChargeCreateParams.builder()
-							.setAmount(Math.round(gross * 100)) // GBP cents
-							.setCurrency("GBP")
-							.setCustomer(method.getCustomerid())
-							.setSource(method.getSource())
-							.setDescription("Payment from " + user.getEmail())
-							.build();
-
-			Charge charge = Charge.create(params);
-
 			return ok(Map.of(
-							"charge", Map.of(
-											"id", charge.getId(),
-											"amount", charge.getAmount(),
-											"currency", charge.getCurrency(),
-											"status", charge.getStatus(),
-											"description", charge.getDescription(),
-											"created", charge.getCreated()
-							),
-							"i18n", "billing_success"
+							"success", true,
+							"message", "Test charge successful",
+							"i18n", "billing_test_charge_success",
+							"timestamp", System.currentTimeMillis()
 			));
-
 		} catch (Exception e) {
 			return serverError(e);
 		}

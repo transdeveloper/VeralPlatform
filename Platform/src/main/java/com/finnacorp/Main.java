@@ -22,10 +22,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -72,7 +69,39 @@ public class Main {
 		Stripe.apiKey = System.getProperty("stripe.private-key");
 
 		isRunning = true;
-		new Thread(CommandListener::commandListener).start();
+//		new Thread(CommandListener::commandListener).start();
+		commandListener();
+	}
+
+	private static void commandListener() {
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
+			String line;
+			while (running.get() && (line = reader.readLine()) != null) {
+				switch (line) {
+					case "stop" -> stopApplication();
+					case "help" -> {
+						System.out.println("Available commands:");
+						System.out.println("stop - Stops the application.");
+						System.out.println("help - Shows this help message.");
+					}
+					case "list-properties" -> {
+						System.out.println("Available properties:");
+						for (String key : System.getProperties().stringPropertyNames()) {
+							// value
+							String value = System.getProperty(key);
+							if (value != null && !value.isEmpty()) {
+								System.out.printf("%s: %s%n", key, value);
+							} else {
+								System.out.printf("%s: (not set)%n", key);
+							}
+						}
+					}
+					default -> System.out.println("Invalid command.");
+				}
+			}
+		} catch (IOException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error reading from command line: " + e.getMessage()).log();
+		}
 	}
 
 	// establish db conn
