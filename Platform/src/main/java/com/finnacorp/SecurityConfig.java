@@ -37,10 +37,12 @@ public class SecurityConfig {
 		List<String> accessibleUrls = new ArrayList<>();
 		accessibleUrls.add("/health");
 		accessibleUrls.add("/v1/auth/**");
+		accessibleUrls.add("/v1/restaurant/*");
+		accessibleUrls.add("/v1/restaurant/*/menu");
 //		accessibleUrls.add("/v1/**");
 		accessibleUrls.add("/error");
 		accessibleUrls.add("/");
-		if (!Main.isProduction) {
+		if (!MainPlatform.isProduction) {
 			accessibleUrls.add("/swagger-ui/*");
 			accessibleUrls.add("/api-docs");
 			accessibleUrls.add("/api-docs/*");

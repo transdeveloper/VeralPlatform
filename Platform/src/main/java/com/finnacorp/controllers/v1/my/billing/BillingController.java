@@ -14,7 +14,7 @@ package com.finnacorp.controllers.v1.my.billing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.financial.ChargeClient;
 import com.finnacorp.financial.Currency;
 import com.finnacorp.financial.Money;
@@ -49,7 +49,7 @@ public class BillingController {
 	 */
 	private User getAuthenticatedUser(Principal principal) {
 		if (principal instanceof UsernamePasswordAuthenticationToken token) {
-			return Main.mainDatabase.getUserByUUID(((User) token.getPrincipal()).getUuid());
+			return MainPlatform.mainDatabase.getUserByUUID(((User) token.getPrincipal()).getUuid());
 		}
 		return null;
 	}
@@ -69,7 +69,7 @@ public class BillingController {
 		}
 
 		try {
-			List<BillingMethod> methods = Main.mainDatabase.getBillingMethods(user);
+			List<BillingMethod> methods = MainPlatform.mainDatabase.getBillingMethods(user);
 			if (methods == null || methods.isEmpty()) {
 				return ok(Map.of(
 								"cards", List.of(),

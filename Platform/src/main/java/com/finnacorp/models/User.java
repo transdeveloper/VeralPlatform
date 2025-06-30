@@ -31,6 +31,8 @@ public class User {
 	private boolean is_verified;
 	private String display_name;
 	private String verification_code;
+	private boolean ismerchant;
+	private UUID merchantuuid;
 
 	public Long getKey() {
 		return key;
@@ -94,5 +96,21 @@ public class User {
 
 	public void setVerification_code(String verification_code) {
 		this.verification_code = verification_code;
+	}
+
+	public boolean getIsmerchant() {
+		return ismerchant;
+	}
+
+	public void setIsmerchant(boolean ismerchant) {
+		this.ismerchant = ismerchant;
+	}
+
+	public UUID getMerchantuuid() {
+		return merchantuuid;
+	}
+
+	public void setMerchantuuid(UUID merchantuuid) {
+		this.merchantuuid = merchantuuid;
 	}
 }

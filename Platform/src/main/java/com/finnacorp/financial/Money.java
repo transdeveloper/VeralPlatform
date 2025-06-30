@@ -12,24 +12,26 @@
 
 package com.finnacorp.financial;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.Map;
 import java.util.Objects;
 
+@Getter
+@Setter
 public class Money {
-	private final Currency currency;
-	private final double value;
+	public final Currency currency;
+	public final double value;
 
 	public Money(Currency currency, double value) {
 		this.currency = currency;
 		this.value = value;
 	}
 
-	public Currency getCurrency() {
-		return currency;
-	}
-
-	public double getValue() {
-		return value;
+	public Money() {
+		this.currency = Currency.TRY; // Default to TRY if no currency specified
+		this.value = 0.0; // Default value
 	}
 
 	// Get value in cents (rounded)
@@ -58,7 +60,7 @@ public class Money {
 			return null;
 		}
 
-		return new Money(targetCurrency, value * rate);
+		return new Money(targetCurrency, Math.round((getValueInCents() * rate)) / 100.0);
 	}
 
 	@Override

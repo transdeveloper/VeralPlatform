@@ -18,14 +18,14 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
-import static com.finnacorp.Main.stopApplication;
+import static com.finnacorp.MainPlatform.stopApplication;
 
 @Slf4j
 public class CommandListener {
 	public static void commandListener() {
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
 			String line;
-			while (Main.isRunning && (line = reader.readLine()) != null) {
+			while (MainPlatform.isRunning && (line = reader.readLine()) != null) {
 				switch (line) {
 					case "stop" -> {
 						stopApplication();

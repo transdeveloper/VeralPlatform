@@ -13,10 +13,12 @@
 package com.finnacorp.database;
 
 import com.finnacorp.Logger;
-import com.finnacorp.controllers.v1.restaurant.Puuid.Main;
+import com.finnacorp.controllers.v1.restaurant.Puuid.PuuidMain;
 import com.finnacorp.models.BillingMethod;
+import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
 import com.finnacorp.security.Hash;
+import com.google.gson.Gson;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -102,7 +104,7 @@ public class PostgreSQL implements Database {
 
 	@Override
 	public User getUserByEmail(String email) {
-		String query = "SELECT * FROM pub.users WHERE email = ?";
+		String query = "SELECT * FROM pub.users WHERE email = ? LIMIT 1";
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setString(1, email);
@@ -140,6 +142,12 @@ public class PostgreSQL implements Database {
 				user.setIs_verified(resultSet.getBoolean("isverified"));
 				user.setDisplay_name(resultSet.getString("display_name"));
 				user.setVerification_code(resultSet.getString("verification_code"));
+				user.setIsmerchant(resultSet.getBoolean("ismerchant"));
+				if (resultSet.getString("merchantuuid") == null) {
+					user.setMerchantuuid(null);
+				} else {
+					user.setMerchantuuid(UUID.fromString(resultSet.getString("merchantuuid")));
+				}
 				return user;
 			}
 		} catch (SQLException e) {
@@ -263,15 +271,15 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public Main.getRestaurantResponse getRestaurant(UUID uuid) {
+	public PuuidMain.getRestaurantResponse getRestaurant(UUID uuid) {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(
-						     "SELECT * FROM database.restaurants WHERE uuid = ? AND isverified = true")) {
+						     "SELECT * FROM pub.restaurants WHERE uuid = ? AND isverified = true LIMIT 1")) {
 			statement.setObject(1, uuid, Types.OTHER);
 			ResultSet resultSet = statement.executeQuery();
 
 			if (resultSet.next()) {
-				return new Main.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
+				return new PuuidMain.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
 			}
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant: " + e.getMessage()).log();
@@ -279,16 +287,124 @@ public class PostgreSQL implements Database {
 		return null;
 	}
 
+	// does restaurant exist?
+
+
 	@Override
-	public boolean deleteRestaurant(UUID uuid) {
+	public boolean deleteRestaurant(UUID uuid, User user) {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(
-						     "DELETE FROM database.restaurants WHERE uuid = ?")) {
+						     "DELETE FROM pub.restaurants WHERE uuid = ? AND owner = ?")) {
 			statement.setObject(1, uuid, Types.OTHER);
+			statement.setObject(2, user.getMerchantuuid(), Types.OTHER);
 			statement.executeUpdate();
 			return true;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error deleting restaurant: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public boolean doesRestaurantExist(UUID uuid) {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "SELECT 1 FROM pub.restaurants WHERE uuid = ? LIMIT 1")) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			return resultSet.next();
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error checking if restaurant exists: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public boolean canManageRestaurant(UUID uuid, User user) {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "SELECT 1 FROM pub.restaurants WHERE uuid = ? AND owner = ? LIMIT 1")) {
+			statement.setObject(1, uuid, Types.OTHER);
+			statement.setObject(2, user.getMerchantuuid(), Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			return resultSet.next();
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error checking if user can manage restaurant: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public Menu getMenuByRestaurantUUID(UUID uuid) throws Exception {
+		String query = "SELECT m.* FROM pub.restaurants r JOIN pub.menu m ON r.menu = m.uuid WHERE r.uuid = ? LIMIT 1";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				String content = resultSet.getString("content");
+				Gson gson = new Gson();
+				return gson.fromJson(content, Menu.class);
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting menu by restaurant UUID: " + e.getMessage()).log();
+			throw new Exception(e.getMessage());
+		}
+		return null;
+	}
+
+	@Override
+	public Menu getMenuByUUID(UUID uuid) {
+		String query = "SELECT * FROM pub.menu WHERE uuid = ? LIMIT 1";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				String content = resultSet.getString("content");
+				Gson gson = new Gson();
+				return gson.fromJson(content, Menu.class);
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting menu by restaurant UUID: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	@Override
+	public boolean addMenu(Menu menu) {
+		if (menu == null) {
+			throw new IllegalArgumentException("Menu or Menu UUID is null");
+		}
+
+		String query = "INSERT INTO pub.menu (uuid, content, name) VALUES (?, ?::jsonb, '')";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, menu.getUuid(), Types.OTHER);
+			statement.setString(2, new Gson().toJson(menu));
+			int rowsInserted = statement.executeUpdate();
+			return rowsInserted > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error adding menu: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public boolean updateMenu(Menu menu) {
+		if (menu == null) {
+			throw new IllegalArgumentException("Menu or Menu UUID is null");
+		}
+
+		String query = "UPDATE pub.menu SET content = ?::jsonb WHERE uuid = ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, new Gson().toJson(menu));
+			statement.setObject(2, menu.getUuid(), Types.OTHER);
+			int rowsUpdated = statement.executeUpdate();
+			return rowsUpdated > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error updating menu: " + e.getMessage()).log();
 			return false;
 		}
 	}

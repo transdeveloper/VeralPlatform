@@ -12,7 +12,7 @@
 
 package com.finnacorp.controllers.v1.my.billing.link;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
 import com.stripe.exception.StripeException;
@@ -48,7 +48,7 @@ public class LinkController {
 			));
 		}
 
-		User user = Main.mainDatabase.getUserByUUID(((User) ((UsernamePasswordAuthenticationToken) principal).getPrincipal()).getUuid());
+		User user = MainPlatform.mainDatabase.getUserByUUID(((User) ((UsernamePasswordAuthenticationToken) principal).getPrincipal()).getUuid());
 		if (user == null) {
 			return ResponseEntity.status(404).body(Map.of(
 							"success", false,
@@ -135,7 +135,7 @@ public class LinkController {
 			billingMethod.setCustomerid(customer.getId());
 			billingMethod.setSource(defaultSourceId);
 
-			Boolean processed = Main.mainDatabase.addBillingMethod(user, billingMethod);
+			Boolean processed = MainPlatform.mainDatabase.addBillingMethod(user, billingMethod);
 
 			if (!processed) {
 				return ResponseEntity.status(500).body(Map.of(

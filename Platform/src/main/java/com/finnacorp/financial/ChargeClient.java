@@ -12,7 +12,7 @@
 
 package com.finnacorp.financial;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
@@ -54,7 +54,7 @@ public class ChargeClient {
 	 */
 	public Boolean doesCardExist(int cid) {
 		try {
-			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
+			BillingMethod method = MainPlatform.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			return method != null; // Returns true if the card exists
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -71,7 +71,7 @@ public class ChargeClient {
 	 */
 	public Charge chargeCard(int cid, Money price) {
 		try {
-			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
+			BillingMethod method = MainPlatform.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
 				return null;
 			}
@@ -132,7 +132,7 @@ public class ChargeClient {
 	 */
 	public Charge preAuthoriseCard(int cid, Money price) {
 		try {
-			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
+			BillingMethod method = MainPlatform.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
 				return null;
 			}
@@ -231,7 +231,7 @@ public class ChargeClient {
 		}
 
 		String key = originalCurrency.toUpperCase() + "/" + targetCurrency.toUpperCase();
-		Double rate = Main.exchangeRates.get(key);
+		Double rate = MainPlatform.exchangeRates.get(key);
 
 		if (rate == null) return null; // rate not available
 

@@ -12,7 +12,9 @@
 
 package com.finnacorp.database;
 
+import com.finnacorp.controllers.v1.restaurant.Puuid.PuuidMain;
 import com.finnacorp.models.BillingMethod;
+import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
 
 import java.util.List;
@@ -40,7 +42,19 @@ public interface Database {
 
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
 
-	com.finnacorp.controllers.v1.restaurant.Puuid.Main.getRestaurantResponse getRestaurant(UUID uuid);
+	PuuidMain.getRestaurantResponse getRestaurant(UUID uuid);
 
-	boolean deleteRestaurant(UUID uuid);
+	boolean deleteRestaurant(UUID uuid, User user);
+
+	boolean doesRestaurantExist(UUID uuid);
+
+	boolean canManageRestaurant(UUID uuid, User user);
+
+	Menu getMenuByRestaurantUUID(UUID uuid) throws Exception;
+
+	Menu getMenuByUUID(UUID uuid);
+
+	boolean addMenu(Menu menu);
+
+	boolean updateMenu(Menu menu);
 }

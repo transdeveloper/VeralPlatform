@@ -12,8 +12,25 @@
 
 package com.finnacorp.models;
 
-import java.util.LinkedList;
+import lombok.Getter;
+import lombok.Setter;
 
+import java.util.LinkedList;
+import java.util.UUID;
+
+@Getter
+@Setter
 public class Menu {
-	LinkedList<Submenu> submenu;
+	public UUID uuid;
+	public LinkedList<Submenu> menu;
+
+	public Menu(LinkedList<Submenu> submenu, UUID uuid) {
+		this.uuid = uuid;
+		this.menu = submenu;
+	}
+
+	public Menu() {
+		this.menu = new LinkedList<>();
+		this.uuid = UUID.randomUUID(); // Generate a new UUID if not provided
+	}
 }

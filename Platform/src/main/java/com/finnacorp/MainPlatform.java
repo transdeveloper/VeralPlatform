@@ -31,9 +31,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @SpringBootApplication
-public class Main {
+public class MainPlatform {
 
-	public static final Boolean isProduction = false;
+	public static final InternalStages stage = InternalStages.Engineering;
+	public static final Boolean isProduction = stage.isProduction();
+
 	private static final AtomicBoolean running = new AtomicBoolean(true);
 	public static String mainApiUrl;
 	public static String buildVersion = "0.0.1-SNAPSHOT";
@@ -67,7 +69,7 @@ public class Main {
 
 		System.setProperty("debug", isProduction ? "false" : "true");
 
-		springContext = SpringApplication.run(Main.class, args);
+		springContext = SpringApplication.run(MainPlatform.class, args);
 
 		establishDbConnection();
 		Stripe.apiKey = System.getProperty("stripe.private-key");
@@ -134,7 +136,7 @@ public class Main {
 	private static void loadProperties(boolean reload) {
 		try {
 			if (reload) {
-				try (InputStream inputStream = Main.class.getClassLoader().getResourceAsStream("server.properties")) {
+				try (InputStream inputStream = MainPlatform.class.getClassLoader().getResourceAsStream("server.properties")) {
 					if (inputStream != null) {
 						Properties properties = new Properties();
 						properties.load(inputStream);
@@ -156,7 +158,7 @@ public class Main {
 			}
 		} catch (IOException e) {
 			log.error("Can't load server.properties fallback to JAR: " + e.getMessage());
-			try (InputStream inputStream = Main.class.getClassLoader().getResourceAsStream("server.properties")) {
+			try (InputStream inputStream = MainPlatform.class.getClassLoader().getResourceAsStream("server.properties")) {
 				if (inputStream != null) {
 					File outputFile = new File("server.properties");
 					try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {

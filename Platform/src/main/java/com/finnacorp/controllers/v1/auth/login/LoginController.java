@@ -17,7 +17,7 @@ package com.finnacorp.controllers.v1.auth.login;
 //import com.finnacorp.businessplatform.security.Hash;
 //import com.finnacorp.businessplatform.security.TokenGenerator;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.models.User;
 import com.finnacorp.security.Hash;
 import com.finnacorp.security.TokenGenerator;
@@ -59,7 +59,7 @@ public class LoginController {
 			}}, HttpStatus.BAD_REQUEST);
 		}
 
-		User user = Main.mainDatabase.getUserByEmail(loginRequest.getEmail());
+		User user = MainPlatform.mainDatabase.getUserByEmail(loginRequest.getEmail());
 		if (user == null || !BCrypt.checkpw(loginRequest.getPassword(), user.getPassword_hash())) {
 			return new ResponseEntity<>(new HashMap<>() {{
 				put("success", false);

@@ -12,7 +12,7 @@
 
 package com.finnacorp.security;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.models.User;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -57,7 +57,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 		}
 
 		if (uuid != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-			User user = Main.mainDatabase.getUserByUUID(uuid);
+			User user = MainPlatform.mainDatabase.getUserByUUID(uuid);
 			if (user == null) {
 				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User not verified");
 				return;

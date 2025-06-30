@@ -12,10 +12,26 @@
 
 package com.finnacorp.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.LinkedList;
 
+@Getter
+@Setter
 public class Submenu {
 	public String name;
-	public int priority; // for listing order
+	public int priority;
+	@JsonDeserialize(as = LinkedList.class)
 	public LinkedList<MenuItem> menuItem;
+
+	public Submenu(String name, int priority, LinkedList<MenuItem> menuItem) {
+		this.name = name;
+		this.priority = priority;
+		this.menuItem = menuItem;
+	}
+
+	public Submenu() {
+	}
 }

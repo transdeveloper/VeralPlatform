@@ -12,7 +12,7 @@
 
 package com.finnacorp.controllers;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,8 +26,8 @@ import java.util.Map;
 public class IndexController {
 	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Map<Object, Object>> index() {
-		String runtimeMode = Main.isProduction ? "production" : "development";
-		String applicationVersion = Main.buildVersion;
+		String runtimeMode = MainPlatform.isProduction ? "production" : "development";
+		String applicationVersion = MainPlatform.buildVersion;
 		return ResponseEntity.ok(Map.of("status", "ok", "runtime-mode", runtimeMode, "application-author", "TheFinnaCompany Ltd", "application-name", "business-platform", "application-version", applicationVersion));
 	}
 }

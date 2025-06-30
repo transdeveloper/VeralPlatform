@@ -12,13 +12,32 @@
 
 package com.finnacorp.models;
 
+import com.finnacorp.financial.Money;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.List;
 
+@Getter
+@Setter
 public class MenuItem {
 	int id;
 	String name;
 	String description;
-	double price;
+	Money price;
+	//	double price;
 	int priority;
 	List<String> images;
+
+	public MenuItem(int id, String name, String description, Money price, int priority, List<String> images) {
+		this.id = id;
+		this.name = name;
+		this.description = description;
+		this.price = price;
+		this.priority = priority;
+		this.images = images;
+	}
+
+	public MenuItem() {
+	}
 }

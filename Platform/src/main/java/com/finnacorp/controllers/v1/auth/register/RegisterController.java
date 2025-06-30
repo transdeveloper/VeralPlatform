@@ -14,7 +14,7 @@
 
 package com.finnacorp.controllers.v1.auth.register;
 
-import com.finnacorp.Main;
+import com.finnacorp.MainPlatform;
 import com.finnacorp.security.TokenGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -64,7 +64,7 @@ public class RegisterController {
 		}
 
 		// does email already exist
-		if (Main.mainDatabase.getUserByEmail(registerRequest.getEmail()) != null) {
+		if (MainPlatform.mainDatabase.getUserByEmail(registerRequest.getEmail()) != null) {
 			return new ResponseEntity<>(new HashMap<>() {{
 				put("success", false);
 				put("error", "Email already exists");
@@ -78,7 +78,7 @@ public class RegisterController {
 			String verificationCode = TokenGenerator.generateToken().substring(0, 8); // 8 characters
 			System.out.println("Verification code for " + registerRequest.getEmail() + ": " + verificationCode);
 //			BusinessPlatformApplication.email.sendEmail(registerRequest.getEmail(), "Verification code", "Your verification code is: " + verificationCode);
-			uuid = Main.mainDatabase.createNewUser(
+			uuid = MainPlatform.mainDatabase.createNewUser(
 							registerRequest.getUsername(),
 							registerRequest.getEmail(),
 							registerRequest.getPassword(),
