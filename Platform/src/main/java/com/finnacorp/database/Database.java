@@ -39,4 +39,8 @@ public interface Database {
 	BillingMethod getBillingMethodByUserAndCid(User user, int cid) throws Exception;
 
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
+
+	com.finnacorp.controllers.v1.restaurant.Puuid.Main.getRestaurantResponse getRestaurant(UUID uuid);
+
+	boolean deleteRestaurant(UUID uuid);
 }

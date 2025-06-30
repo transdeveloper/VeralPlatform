@@ -13,6 +13,7 @@
 package com.finnacorp.database;
 
 import com.finnacorp.Logger;
+import com.finnacorp.controllers.v1.restaurant.Puuid.Main;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
 import com.finnacorp.security.Hash;
@@ -258,6 +259,37 @@ public class PostgreSQL implements Database {
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error adding billing method: " + e.getMessage()).log();
 			throw new Exception(e.getMessage());
+		}
+	}
+
+	@Override
+	public Main.getRestaurantResponse getRestaurant(UUID uuid) {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "SELECT * FROM database.restaurants WHERE uuid = ? AND isverified = true")) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+
+			if (resultSet.next()) {
+				return new Main.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	@Override
+	public boolean deleteRestaurant(UUID uuid) {
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(
+						     "DELETE FROM database.restaurants WHERE uuid = ?")) {
+			statement.setObject(1, uuid, Types.OTHER);
+			statement.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error deleting restaurant: " + e.getMessage()).log();
+			return false;
 		}
 	}
 }

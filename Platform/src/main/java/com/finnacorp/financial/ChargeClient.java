@@ -16,6 +16,7 @@ import com.finnacorp.Main;
 import com.finnacorp.helpers.General;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
+import com.stripe.exception.InvalidRequestException;
 import com.stripe.model.Charge;
 import com.stripe.param.ChargeCreateParams;
 
@@ -129,7 +130,7 @@ public class ChargeClient {
 	 * @param price the amount to authorise in GBP
 	 * @return the Charge object if successful, null otherwise
 	 */
-	public Charge authoriseCard(int cid, Money price) {
+	public Charge preAuthoriseCard(int cid, Money price) {
 		try {
 			BillingMethod method = Main.mainDatabase.getBillingMethodByUserAndCid(user, cid);
 			if (method == null) {
@@ -213,9 +214,12 @@ public class ChargeClient {
 			} else {
 				return null; // Charge not found or already paid
 			}
+		} catch (InvalidRequestException e) {
+//			e.printStackTrace();
+			return null; // Error occurred while capturing the charge
 		} catch (Exception e) {
 			e.printStackTrace();
-			return null; // Error occurred while capturing the charge
+			return null; // General error occurred while capturing the charge
 		}
 	}
 
