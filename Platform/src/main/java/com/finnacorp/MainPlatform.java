@@ -71,9 +71,13 @@ public class MainPlatform {
 
 		springContext = SpringApplication.run(MainPlatform.class, args);
 
-		establishDbConnection();
+		if (establishDbConnection()) {
+			log.info("Main database connection established successfully.");
+		} else {
+			log.error("Failed to establish main database connection. Exiting application.");
+			stopApplication();
+		}
 		Stripe.apiKey = System.getProperty("stripe.private-key");
-
 
 		exchangeRates = ExchangeRateFetcher.getExchangeRates("https://www.tcmb.gov.tr/kurlar/today.xml");
 
@@ -114,23 +118,18 @@ public class MainPlatform {
 	}
 
 	// establish db conn
-	private static void establishDbConnection() {
+	private static boolean establishDbConnection() {
 		mainDatabase = new PostgreSQL();
 		// log
 		new Logger(Logger.LogLevel.INFO, "Establishing main database connection...").log();
 		// log url, username, password
-		new Logger(Logger.LogLevel.INFO, "Main database URL: " + System.getProperty("spring.datasource.url")).log();
-		new Logger(Logger.LogLevel.INFO, "Main database username: " + System.getProperty("spring.datasource.username")).log();
-		new Logger(Logger.LogLevel.INFO, "Main database password: " + System.getProperty("spring.datasource.password")).log();
+//		new Logger(Logger.LogLevel.INFO, "Main database URL: " + System.getProperty("spring.datasource.url")).log();
+//		new Logger(Logger.LogLevel.INFO, "Main database username: " + System.getProperty("spring.datasource.username")).log();
+//		new Logger(Logger.LogLevel.INFO, "Main database password: " + System.getProperty("spring.datasource.password")).log();
 
-		if (mainDatabase.setup(System.getProperty("spring.datasource.url"),
+		return mainDatabase.setup(System.getProperty("spring.datasource.url"),
 						System.getProperty("spring.datasource.username"),
-						System.getProperty("spring.datasource.password"))) {
-			new Logger(Logger.LogLevel.INFO, "Main database connection established").log();
-		} else {
-			new Logger(Logger.LogLevel.ERROR, "Main database connection failed").log();
-			stopApplication();
-		}
+						System.getProperty("spring.datasource.password"));
 	}
 
 	private static void loadProperties(boolean reload) {
