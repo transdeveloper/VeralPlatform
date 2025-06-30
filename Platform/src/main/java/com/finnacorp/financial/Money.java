@@ -12,55 +12,78 @@
 
 package com.finnacorp.financial;
 
-import lombok.Getter;
-import lombok.Setter;
-
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 import java.util.Objects;
 
-@Getter
-@Setter
-public class Money {
-	public final Currency currency;
-	public final double value;
+public final class Money {
+	private final Currency currency;
+	private final double value;
 
 	public Money(Currency currency, double value) {
+		if (currency == null) throw new IllegalArgumentException("Currency cannot be null");
 		this.currency = currency;
-		this.value = value;
+		this.value = roundToTwoDecimals(value);
+	}
+
+	public Money(Currency currency, Long cents) {
+		if (currency == null) throw new IllegalArgumentException("Currency cannot be null");
+		if (cents == null) throw new IllegalArgumentException("Value in cents cannot be null");
+		this.currency = currency;
+		this.value = roundToTwoDecimals(cents / 100.0);
 	}
 
 	public Money() {
-		this.currency = Currency.TRY; // Default to TRY if no currency specified
-		this.value = 0.0; // Default value
+		this.currency = Currency.TRY;
+		this.value = 0.0;
 	}
 
-	// Get value in cents (rounded)
+	private static double roundToTwoDecimals(double value) {
+		return BigDecimal.valueOf(value)
+						.setScale(2, RoundingMode.HALF_UP)
+						.doubleValue();
+	}
+
+	public Currency getCurrency() {
+		return currency;
+	}
+
+	public double getValue() {
+		return value;
+	}
+
 	public long getValueInCents() {
 		return Math.round(value * 100);
 	}
 
-	/**
-	 * Convert this Money amount to another currency using provided exchange rates.
-	 *
-	 * @param targetCurrency The currency to convert to
-	 * @param rates          Map of exchange rates keyed by "FROM/TO" e.g. "USD/TRY"
-	 * @return new Money instance in targetCurrency, or null if conversion rate not found
-	 */
 	public Money convert(Currency targetCurrency, Map<String, Double> rates) {
-		if (currency == targetCurrency) {
-			return this;  // no conversion needed
-		}
+		if (targetCurrency == null) throw new IllegalArgumentException("Target currency cannot be null");
+
+		if (currency == targetCurrency) return this;
 
 		String key = currency.name() + "/" + targetCurrency.name();
 		Double rate = rates.get(key);
 
-		if (rate == null) {
-			// Conversion not directly possible (e.g. neither side is TRY)
-			// Could optionally implement TRY as intermediary here
-			return null;
-		}
+		if (rate == null) return null;
 
-		return new Money(targetCurrency, Math.round((getValueInCents() * rate)) / 100.0);
+		double newValue = roundToTwoDecimals(getValueInCents() * rate / 100.0);
+		return new Money(targetCurrency, newValue);
+	}
+
+	public Money add(Money other) {
+		requireSameCurrency(other);
+		return new Money(currency, value + other.value);
+	}
+
+	public Money add(long cents) {
+		double addedValue = cents / 100.0;
+		return new Money(currency, value + addedValue);
+	}
+
+	public Money multiply(double factor) {
+		double resultCents = getValueInCents() * factor;
+		return new Money(currency, roundToTwoDecimals(resultCents / 100.0));
 	}
 
 	@Override
@@ -75,8 +98,17 @@ public class Money {
 		return Double.compare(money.value, value) == 0 && currency == money.currency;
 	}
 
+	// Helpers
+
 	@Override
 	public int hashCode() {
 		return Objects.hash(currency, value);
+	}
+
+	private void requireSameCurrency(Money other) {
+		if (other == null) throw new IllegalArgumentException("Other Money object cannot be null");
+		if (!this.currency.equals(other.currency)) {
+			throw new IllegalArgumentException("Cannot operate on Money values with different currencies");
+		}
 	}
 }
