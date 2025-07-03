@@ -30,13 +30,13 @@ import java.util.UUID;
 @Slf4j
 @CrossOrigin(origins = "*")
 @RestController
-@RequestMapping("/v1/restaurant/{uuid}/menu")
+@RequestMapping("/v1/restaurant/{ruuid}/menu")
 public class MenuMain {
-	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<Object> getMenu(@PathVariable("uuid") String uuid, @RequestParam(value = "uuid", required = false) UUID menuUUID) {
-		if (menuUUID == null) {
+	@GetMapping(value = "/{muuid}", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Object> getMenu(@PathVariable("ruuid") String rUUID, @RequestParam(value = "muuid", required = false) UUID mUUID) {
+		if (mUUID == null) {
 			try {
-				Menu menuByRestaurantUUID = MainPlatform.mainDatabase.getMenuByRestaurantUUID(UUID.fromString(uuid));
+				Menu menuByRestaurantUUID = MainPlatform.mainDatabase.getMenuByRestaurantUUID(UUID.fromString(rUUID));
 				if (menuByRestaurantUUID != null) {
 					return new ResponseEntity<>(new HashMap<>() {{
 						put("success", true);
@@ -50,7 +50,7 @@ public class MenuMain {
 					put("i18n", "menu_not_found");
 				}}, HttpStatus.NOT_FOUND);
 			} catch (Exception e) {
-				log.error("Error fetching menu for restaurant UUID {}: {}", uuid, e.getMessage());
+				log.error("Error fetching menu for restaurant UUID {}: {}", rUUID, e.getMessage());
 				return new ResponseEntity<>(new HashMap<String, Object>() {{
 					put("success", false);
 					put("error", "Menu not found or invalid UUID");
@@ -59,7 +59,7 @@ public class MenuMain {
 			}
 		} else {
 			try {
-				Menu menuByUUID = MainPlatform.mainDatabase.getMenuByUUID(menuUUID);
+				Menu menuByUUID = MainPlatform.mainDatabase.getMenuByUUID(mUUID);
 				if (menuByUUID != null) {
 					return new ResponseEntity<>(new HashMap<>() {{
 						put("success", true);
@@ -73,7 +73,7 @@ public class MenuMain {
 					put("i18n", "menu_not_found");
 				}}, HttpStatus.NOT_FOUND);
 			} catch (Exception e) {
-				log.error("Error fetching menu for restaurant UUID {}: {}", uuid, e.getMessage());
+				log.error("Error fetching menu for restaurant UUID {}: {}", rUUID, e.getMessage());
 				return new ResponseEntity<>(new HashMap<String, Object>() {{
 					put("success", false);
 					put("error", "Menu not found or invalid UUID");
@@ -84,7 +84,7 @@ public class MenuMain {
 	}
 
 	@PostMapping()
-	public ResponseEntity<Object> addMenu(@PathVariable("uuid") UUID uuid, @RequestBody Menu menu, Principal principal) {
+	public ResponseEntity<Object> addMenu(@PathVariable("ruuid") UUID ruuid, @RequestBody Menu menu, Principal principal) {
 		if (principal == null) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
 							"message", "You are not authenticated.",
@@ -102,14 +102,14 @@ public class MenuMain {
 			));
 		}
 
-		if (!MainPlatform.mainDatabase.doesRestaurantExist(uuid)) {
+		if (!MainPlatform.mainDatabase.doesRestaurantExist(ruuid)) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
 							"message", "Restaurant does not exist.",
 							"success", false
 			));
 		}
 
-		if (!MainPlatform.mainDatabase.canManageRestaurant(uuid, user)) {
+		if (!MainPlatform.mainDatabase.canManageRestaurant(ruuid, user)) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
 							"message", "You do not have permission to perform this action.",
 							"i18n", "forbidden_access",
@@ -127,7 +127,7 @@ public class MenuMain {
 				put("menuUUID", menu.getUuid());
 			}}, HttpStatus.OK);
 		} catch (Exception e) {
-			log.error("Error adding menu for restaurant UUID {}: {}", uuid, e.getMessage());
+			log.error("Error adding menu for restaurant UUID {}: {}", ruuid, e.getMessage());
 			return new ResponseEntity<>(new HashMap<String, Object>() {{
 				put("success", false);
 				put("error", "Error adding menu");
@@ -137,7 +137,7 @@ public class MenuMain {
 	}
 
 	@PutMapping()
-	public ResponseEntity<Object> updateMenu(@PathVariable("uuid") UUID uuid, @RequestBody Menu menu, Principal principal) {
+	public ResponseEntity<Object> updateMenu(@PathVariable("ruuid") UUID rUUID, @RequestBody Menu menu, Principal principal) {
 		if (principal == null) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
 							"message", "You are not authenticated.",
@@ -155,14 +155,14 @@ public class MenuMain {
 			));
 		}
 
-		if (!MainPlatform.mainDatabase.doesRestaurantExist(uuid)) {
+		if (!MainPlatform.mainDatabase.doesRestaurantExist(rUUID)) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
 							"message", "Restaurant does not exist.",
 							"success", false
 			));
 		}
 
-		if (!MainPlatform.mainDatabase.canManageRestaurant(uuid, user)) {
+		if (!MainPlatform.mainDatabase.canManageRestaurant(rUUID, user)) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
 							"message", "You do not have permission to perform this action.",
 							"i18n", "forbidden_access",
@@ -179,7 +179,7 @@ public class MenuMain {
 				put("menuUUID", menu.getUuid());
 			}}, HttpStatus.OK);
 		} catch (Exception e) {
-			log.error("Error updating menu for restaurant UUID {}: {}", uuid, e.getMessage());
+			log.error("Error updating menu for restaurant UUID {}: {}", rUUID, e.getMessage());
 			return new ResponseEntity<>(new HashMap<String, Object>() {{
 				put("success", false);
 				put("error", "Error updating menu");

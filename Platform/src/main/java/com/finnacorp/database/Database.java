@@ -12,7 +12,7 @@
 
 package com.finnacorp.database;
 
-import com.finnacorp.controllers.v1.restaurant.Puuid.PuuidMain;
+import com.finnacorp.controllers.v1.restaurant.RestaurantMain;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
@@ -42,7 +42,7 @@ public interface Database {
 
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
 
-	PuuidMain.getRestaurantResponse getRestaurant(UUID uuid);
+	RestaurantMain.getRestaurantResponse getRestaurant(UUID uuid);
 
 	boolean deleteRestaurant(UUID uuid, User user);
 

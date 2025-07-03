@@ -13,7 +13,7 @@
 package com.finnacorp.database;
 
 import com.finnacorp.Logger;
-import com.finnacorp.controllers.v1.restaurant.Puuid.PuuidMain;
+import com.finnacorp.controllers.v1.restaurant.RestaurantMain;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
@@ -271,7 +271,7 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public PuuidMain.getRestaurantResponse getRestaurant(UUID uuid) {
+	public RestaurantMain.getRestaurantResponse getRestaurant(UUID uuid) {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(
 						     "SELECT * FROM pub.restaurants WHERE uuid = ? AND isverified = true LIMIT 1")) {
@@ -279,7 +279,7 @@ public class PostgreSQL implements Database {
 			ResultSet resultSet = statement.executeQuery();
 
 			if (resultSet.next()) {
-				return new PuuidMain.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
+				return new RestaurantMain.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
 			}
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant: " + e.getMessage()).log();

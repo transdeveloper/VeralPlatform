@@ -10,7 +10,7 @@
  * For questions or policy clarifications, contact: engineering@finnacloud.com
  */
 
-package com.finnacorp.controllers.v1.restaurant.Puuid;
+package com.finnacorp.controllers.v1.restaurant;
 
 import com.finnacorp.MainPlatform;
 import com.finnacorp.models.User;
@@ -30,9 +30,9 @@ import java.util.UUID;
 @Slf4j
 @CrossOrigin(origins = "*")
 @RestController
-@RequestMapping("/v1/restaurant/{uuid}")
-public class PuuidMain {
-	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping("/v1/restaurant/")
+public class RestaurantMain {
+	@GetMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<getRestaurantResponse> getRestaurant(@PathVariable("uuid") UUID uuid) {
 		getRestaurantResponse response;
 		response = MainPlatform.mainDatabase.getRestaurant(uuid);
@@ -42,14 +42,14 @@ public class PuuidMain {
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
-	@PutMapping(value = "/put", produces = MediaType.APPLICATION_JSON_VALUE)
+	@PutMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public void addRestaurant(@PathVariable String uuid, @RequestBody getRestaurantResponse restaurant) {
 		// This method is not implemented in the original code.
 		// You can implement it based on your requirements.
 		log.warn("PUT request to add restaurant with UUID {} is not implemented.", uuid);
 	}
 
-	@DeleteMapping(value = "/delete", produces = MediaType.APPLICATION_JSON_VALUE)
+	@DeleteMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Object> deleteRestaurant(@PathVariable("uuid") UUID uuid, Principal principal) {
 		if (principal == null) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
