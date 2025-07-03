@@ -10,7 +10,7 @@
  * For questions or policy clarifications, contact: engineering@finnacloud.com
  */
 
-package com.finnacorp.controllers.v1.restaurant.Puuid.menu;
+package com.finnacorp.controllers.v1.restaurant.Pruuid.menu;
 
 import com.finnacorp.MainPlatform;
 import com.finnacorp.models.Menu;
