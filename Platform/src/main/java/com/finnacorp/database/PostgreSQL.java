@@ -14,9 +14,7 @@ package com.finnacorp.database;
 
 import com.finnacorp.Logger;
 import com.finnacorp.controllers.v1.restaurant.RestaurantMain;
-import com.finnacorp.models.BillingMethod;
-import com.finnacorp.models.Menu;
-import com.finnacorp.models.User;
+import com.finnacorp.models.*;
 import com.finnacorp.security.Hash;
 import com.google.gson.Gson;
 import com.zaxxer.hikari.HikariConfig;
@@ -355,7 +353,8 @@ public class PostgreSQL implements Database {
 
 	@Override
 	public Menu getMenuByUUID(UUID uuid) {
-		String query = "SELECT * FROM pub.menu WHERE uuid = ? LIMIT 1";
+//		String query = "SELECT * FROM pub.menu WHERE uuid = ? LIMIT 1";
+		String query = "SELECT m.content, r.uuid, r.display_name, r.main_category, r.latlong FROM pub.menu m JOIN pub.restaurants r ON m.uuid = r.menu WHERE m.uuid = ? LIMIT 1";
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setObject(1, uuid, Types.OTHER);
@@ -363,10 +362,42 @@ public class PostgreSQL implements Database {
 			if (resultSet.next()) {
 				String content = resultSet.getString("content");
 				Gson gson = new Gson();
-				return gson.fromJson(content, Menu.class);
+				Menu menu = gson.fromJson(content, Menu.class);
+				menu.setRestaurant(new Restaurant(
+								resultSet.getObject("uuid", UUID.class),
+								null, // ownerUUID is not needed here
+								resultSet.getString("display_name"),
+								resultSet.getString("main_category"),
+								null,
+								resultSet.getString("latlong")
+				));
+				return menu;
+//				return gson.fromJson(content, Menu.class);
 			}
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting menu by restaurant UUID: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	@Override
+	public RestaurantMain.getRestaurantResponse getRestaurantByMenuUUID(UUID uuid) throws Exception {
+		String query = "SELECT r.uuid, r.display_name, r.main_category, r.latlong FROM pub.restaurants r JOIN pub.menu m ON r.menu = m.uuid WHERE m.uuid = ? LIMIT 1";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, uuid, Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				return new RestaurantMain.getRestaurantResponse(
+								resultSet.getObject("uuid", UUID.class),
+								resultSet.getString("display_name"),
+								resultSet.getString("main_category"),
+								resultSet.getString("latlong")
+				);
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant by menu UUID: " + e.getMessage()).log();
+			throw new Exception(e.getMessage());
 		}
 		return null;
 	}
@@ -405,6 +436,137 @@ public class PostgreSQL implements Database {
 			return rowsUpdated > 0;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error updating menu: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+//	@Override
+//	public boolean addUserAddress(User user, String address1, String address2, String address3, String city, String country, String companyname, String latlong, String phonenumber) {
+//		if (user == null || address1 == null || address2 == null || city == null || country == null || latlong == null || phonenumber == null) {
+//			throw new IllegalArgumentException("One or more input parameters are null");
+//		}
+//
+//		String query = "INSERT INTO pub.user_address (useruuid, address1, address2, address3, city, country, companyname, latlong, phonenumber) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+//		try (Connection connection = getConnection();
+//		     PreparedStatement statement = connection.prepareStatement(query)) {
+//			statement.setObject(1, user.getUuid(), Types.OTHER);
+//			statement.setString(2, address1);
+//			statement.setString(3, address2);
+//			statement.setString(4, address3);
+//			statement.setString(5, city);
+//			statement.setString(6, country);
+//			statement.setString(7, companyname);
+//			statement.setString(8, latlong);
+//			statement.setString(9, phonenumber);
+//			int rowsInserted = statement.executeUpdate();
+//			return rowsInserted > 0;
+//		} catch (SQLException e) {
+//			new Logger(Logger.LogLevel.ERROR, "Error adding user address: " + e.getMessage()).log();
+//			return false;
+//		}
+//	}
+
+	@Override
+	public boolean addUserAddress(User user, UserAddress address) {
+		if (user == null || address == null || address.getAddress1() == null || address.getAddress2() == null || address.getCity() == null || address.getCountry() == null || address.getLatlong() == null || address.getPhonenumber() == null) {
+			throw new IllegalArgumentException("User or UserAddress is invalid");
+		}
+
+		String query = "INSERT INTO pub.user_address (useruuid, address1, address2, address3, city, country, companyname, latlong, phonenumber) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			statement.setString(2, address.getAddress1());
+			statement.setString(3, address.getAddress2());
+			statement.setString(4, address.getAddress3());
+			statement.setString(5, address.getCity());
+			statement.setString(6, address.getCountry());
+			statement.setString(7, address.getCompanyname());
+			statement.setString(8, address.getLatlong());
+			statement.setString(9, address.getPhonenumber());
+			int rowsInserted = statement.executeUpdate();
+			return rowsInserted > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error adding user address: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public boolean deleteUserAddress(User user, int addressId) {
+		if (user == null || addressId <= 0) {
+			throw new IllegalArgumentException("User or address ID is invalid");
+		}
+
+		String query = "DELETE FROM pub.user_address WHERE useruuid = ? AND id = ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			statement.setInt(2, addressId);
+			int rowsDeleted = statement.executeUpdate();
+			return rowsDeleted > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error deleting user address: " + e.getMessage()).log();
+			return false;
+		}
+	}
+
+	@Override
+	public List<UserAddress> getUserAddresses(User user) {
+		if (user == null) {
+			throw new IllegalArgumentException("User is null");
+		}
+
+		String query = "SELECT * FROM pub.user_address WHERE useruuid = ? ORDER BY id";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			ResultSet resultSet = statement.executeQuery();
+			List<UserAddress> addresses = new ArrayList<>();
+			while (resultSet.next()) {
+				UserAddress address = new UserAddress();
+				address.setId(resultSet.getInt("id"));
+				address.setUseruuid(user.getUuid());
+				address.setAddress1(resultSet.getString("address1"));
+				address.setAddress2(resultSet.getString("address2"));
+				address.setAddress3(resultSet.getString("address3"));
+				address.setCity(resultSet.getString("city"));
+				address.setCountry(resultSet.getString("country"));
+				address.setCompanyname(resultSet.getString("companyname"));
+				address.setLatlong(resultSet.getString("latlong"));
+				address.setPhonenumber(resultSet.getString("phonenumber"));
+				addresses.add(address);
+			}
+			return addresses;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting user addresses: " + e.getMessage()).log();
+			return null;
+		}
+	}
+
+	@Override
+	public boolean updateUserAddress(User user, UserAddress address) {
+		if (user == null || address == null || address.getId() <= 0) {
+			throw new IllegalArgumentException("User or UserAddress is invalid");
+		}
+
+		String query = "UPDATE pub.user_address SET address1 = ?, address2 = ?, address3 = ?, city = ?, country = ?, companyname = ?, latlong = ?, phonenumber = ? WHERE useruuid = ? AND id = ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, address.getAddress1());
+			statement.setString(2, address.getAddress2());
+			statement.setString(3, address.getAddress3());
+			statement.setString(4, address.getCity());
+			statement.setString(5, address.getCountry());
+			statement.setString(6, address.getCompanyname());
+			statement.setString(7, address.getLatlong());
+			statement.setString(8, address.getPhonenumber());
+			statement.setObject(9, user.getUuid(), Types.OTHER);
+			statement.setInt(10, address.getId());
+			int rowsUpdated = statement.executeUpdate();
+			return rowsUpdated > 0;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error updating user address: " + e.getMessage()).log();
 			return false;
 		}
 	}

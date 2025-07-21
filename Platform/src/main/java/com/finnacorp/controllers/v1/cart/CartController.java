@@ -31,7 +31,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
 import java.security.Principal;
 import java.util.*;
@@ -55,11 +54,11 @@ public class CartController {
 
 	@PostMapping(value = "/add", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Map<String, Object>> addToCart(
-					@RequestParam(value = "menuUuid") UUID menuUuid,
+					@RequestParam("menuUuid") UUID menuUuid,
 					@Valid @RequestBody CartItemRequest request,
 					Principal principal) {
 
-		if (principal == null || !(principal instanceof UsernamePasswordAuthenticationToken)) {
+		if (!(principal instanceof UsernamePasswordAuthenticationToken)) {
 			return buildResponse(HttpStatus.UNAUTHORIZED, "Authentication required", false, null);
 		}
 
@@ -67,6 +66,7 @@ public class CartController {
 		if (user == null) {
 			return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid user authentication", false, null);
 		}
+		String cartKey = CART_KEY_PREFIX + user.getUuid();
 
 		try {
 			Menu menu = MainPlatform.mainDatabase.getMenuByUUID(menuUuid);
@@ -80,20 +80,62 @@ public class CartController {
 								"Item with ID " + request.getId() + " not found", false, null);
 			}
 
-			if (request.getQuantity() <= 0) {
+			List<CartItem> cartItems = getFromRedisCart(cartKey);
+
+			// Prevent mixing items from different restaurants
+			boolean sameRestaurant = cartItems.stream()
+							.map(CartItem::getMenuUuid)
+							.filter(uuid -> !uuid.equals(menuUuid))
+							.map(MainPlatform.mainDatabase::getMenuByUUID)
+							.filter(Objects::nonNull)
+							.allMatch(existingMenu ->
+											existingMenu.getRestaurant().getUuid().equals(menu.getRestaurant().getUuid()));
+
+			if (!sameRestaurant) {
 				return buildResponse(HttpStatus.BAD_REQUEST,
-								"Quantity must be positive", false, null);
+								"Cannot add items from different restaurants in the same cart", false, null);
 			}
 
-			String cartKey = CART_KEY_PREFIX + user.getUuid();
-			CartItem cartItem = new CartItem(menuItem.getId(), menuUuid, request.getQuantity(), menuItem.getPrice().getValue());
-			addToRedisCart(cartKey, cartItem);
+			// if 		if (request.getQuantity() == 0 || request.getQuantity() < 0) {
+			//			// remove
+			//			List<CartItem> cartItems = getFromRedisCart(cartKey);
+			//
+			//			boolean removed = cartItems.removeIf(item -> item.getItemId().equals(itemId));
+			//			if (!removed) {
+			//				return buildResponse(HttpStatus.NOT_FOUND,
+			//								"Item with ID " + itemId + " not found in cart", false, null);
+			//			}
+			//
+			//			updateRedisCart(cartKey, cartItems);
+			////			return buildResponse(HttpStatus.BAD_REQUEST, "Quantity must be positive", false, null);
+			//		}
 
+			if (request.getQuantity() <= 0) {
+				// remove
+				boolean removed = cartItems.removeIf(item -> item.getItemId().equals(menuItem.getId()));
+				if (!removed) {
+					return buildResponse(HttpStatus.NOT_FOUND,
+									"Item with ID " + menuItem.getId() + " not found in cart", false, null);
+				}
+				updateRedisCart(cartKey, cartItems);
+				log.info("Removed item {} from cart for user {}", menuItem.getId(), user.getUuid());
+				return buildResponse(HttpStatus.OK, "Item removed from cart successfully", true, null);
+			}
+
+			CartItem cartItem = new CartItem(
+							menuItem.getId(),
+							menuUuid,
+							request.getQuantity(),
+							menuItem.getPrice().getValue()
+			);
+
+			addToRedisCart(cartKey, cartItem);
 			log.info("Added item {} to cart for user {}", menuItem.getId(), user.getUuid());
+
 			return buildResponse(HttpStatus.OK, "Item added to cart successfully", true, null);
 
 		} catch (Exception e) {
-			log.error("Failed to add item to cart for user {}: {}", user.getUuid(), e.getMessage());
+			log.error("Failed to add item to cart for user {}: {}", user.getUuid(), e.getMessage(), e);
 			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
 							"Failed to add item to cart: " + e.getMessage(), false, null);
 		}
@@ -134,7 +176,8 @@ public class CartController {
 		}
 	}
 
-	@PatchMapping(value = "/adjust", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+	//	@PatchMapping(value = "/adjust", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+	@PatchMapping(value = "/add", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Map<String, Object>> adjustQuantity(
 					@Valid @RequestBody CartItemAdjustRequest request,
 					Principal principal) {
@@ -334,8 +377,14 @@ public class CartController {
 		private Integer id;
 
 		@NotNull(message = "Quantity is required")
-		@Min(value = 1, message = "Quantity must be at least 1")
+//		@Min(value = 1, message = "Quantity must be at least 1")
 		private Integer quantity;
+
+		// get quantity
+		public Integer getQuantity() {
+			// if quantity is negative, use abs
+			return quantity != null && quantity < 0 ? Math.abs(quantity) : quantity;
+		}
 	}
 
 	@Getter
@@ -345,8 +394,14 @@ public class CartController {
 		private Integer id;
 
 		@NotNull(message = "Quantity is required")
-		@Min(value = 1, message = "Quantity must be at least 1")
+//		@Min(value = 1, message = "Quantity must be at least 1")
 		private Integer quantity;
+
+		// get quantity
+		public Integer getQuantity() {
+			// if quantity is negative, use abs
+			return quantity != null && quantity < 0 ? Math.abs(quantity) : quantity;
+		}
 	}
 
 	@Getter

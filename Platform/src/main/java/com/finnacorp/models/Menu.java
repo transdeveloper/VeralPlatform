@@ -23,11 +23,13 @@ import java.util.UUID;
 public class Menu {
 	public UUID uuid;
 	public LinkedList<Submenu> menu;
+	public Restaurant restaurant;
 
 	public Menu(LinkedList<Submenu> submenu, UUID uuid) {
 		this.uuid = uuid;
 		this.menu = submenu;
 	}
+
 
 	public Menu() {
 		this.menu = new LinkedList<>();

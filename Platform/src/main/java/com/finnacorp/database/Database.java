@@ -16,6 +16,7 @@ import com.finnacorp.controllers.v1.restaurant.RestaurantMain;
 import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
+import com.finnacorp.models.UserAddress;
 
 import java.util.List;
 import java.util.UUID;
@@ -54,7 +55,20 @@ public interface Database {
 
 	Menu getMenuByUUID(UUID uuid);
 
+
+	RestaurantMain.getRestaurantResponse getRestaurantByMenuUUID(UUID uuid) throws Exception;
+
 	boolean addMenu(Menu menu);
 
 	boolean updateMenu(Menu menu);
+
+	boolean updateUserAddress(User user, UserAddress address);
+
+	List<UserAddress> getUserAddresses(User user);
+
+	boolean deleteUserAddress(User user, int addressId);
+
+	//	boolean addUserAddress(User user, String address1, String address2, String address3, String city, String country, String companyname, String latlong, String phonenumber);
+	boolean addUserAddress(User user, UserAddress address);
+
 }
