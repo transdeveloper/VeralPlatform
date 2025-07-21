@@ -12,8 +12,10 @@
 
 package com.finnacorp.models;
 
+import com.finnacorp.financial.Currency;
 import com.finnacorp.financial.Money;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -51,9 +53,11 @@ public class Cart {
 	}
 
 	public Money getTotal() {
-		Money total = new Money(items.getFirst().getPrice().getCurrency(), 0); // Adjust constructor as needed
+		if (items.isEmpty()) {
+			return new Money(Currency.TRY, BigDecimal.ZERO);
+		}
+		Money total = new Money(items.getFirst().getPrice().getCurrency(), BigDecimal.ZERO);
 		for (CartItem ci : items) {
-
 			total = total.add(ci.getPrice().multiply(ci.getQuantity()));
 		}
 		return total;

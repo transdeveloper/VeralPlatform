@@ -19,24 +19,26 @@ import java.util.Objects;
 
 public final class Money {
 	private final Currency currency;
-	private final double value;
+	private final BigDecimal value;
 
-	public Money(Currency currency, double value) {
+	public Money(Currency currency, BigDecimal value) {
 		if (currency == null) throw new IllegalArgumentException("Currency cannot be null");
 		this.currency = currency;
-		this.value = roundToTwoDecimals(value);
+//		this.value = roundToTwoDecimals(value);
+		this.value = value;
 	}
 
 	public Money(Currency currency, Long cents) {
 		if (currency == null) throw new IllegalArgumentException("Currency cannot be null");
 		if (cents == null) throw new IllegalArgumentException("Value in cents cannot be null");
 		this.currency = currency;
-		this.value = roundToTwoDecimals(cents / 100.0);
+		this.value = new BigDecimal(cents);
+//		this.value = roundToTwoDecimals(cents / 100.0);
 	}
 
 	public Money() {
 		this.currency = Currency.TRY;
-		this.value = 0.0;
+		this.value = BigDecimal.ZERO;
 	}
 
 	private static double roundToTwoDecimals(double value) {
@@ -49,12 +51,12 @@ public final class Money {
 		return currency;
 	}
 
-	public double getValue() {
+	public BigDecimal getValue() {
 		return value;
 	}
 
 	public long getValueInCents() {
-		return Math.round(value * 100);
+		return value.multiply(BigDecimal.valueOf(100)).longValue();
 	}
 
 	public Money convert(Currency targetCurrency, Map<String, Double> rates) {
@@ -68,22 +70,26 @@ public final class Money {
 		if (rate == null) return null;
 
 		double newValue = roundToTwoDecimals(getValueInCents() * rate / 100.0);
-		return new Money(targetCurrency, newValue);
+//		return new Money(targetCurrency, newValue);
+		return new Money(targetCurrency, BigDecimal.valueOf(newValue));
 	}
 
 	public Money add(Money other) {
 		requireSameCurrency(other);
-		return new Money(currency, value + other.value);
+		return new Money(currency, value.add(other.value));
+//		return new Money(currency, value + other.value);
 	}
 
 	public Money add(long cents) {
 		double addedValue = cents / 100.0;
-		return new Money(currency, value + addedValue);
+		return new Money(currency, value.add(BigDecimal.valueOf(addedValue)));
+//		return new Money(currency, value + addedValue);
 	}
 
 	public Money multiply(double factor) {
 		double resultCents = getValueInCents() * factor;
-		return new Money(currency, roundToTwoDecimals(resultCents / 100.0));
+//		return new Money(currency, roundToTwoDecimals(resultCents / 100.0));
+		return new Money(currency, BigDecimal.valueOf(resultCents / 100.0));
 	}
 
 	@Override
@@ -95,7 +101,9 @@ public final class Money {
 	public boolean equals(Object o) {
 		if (this == o) return true;
 		if (!(o instanceof Money money)) return false;
-		return Double.compare(money.value, value) == 0 && currency == money.currency;
+		return Objects.equals(currency, money.currency) &&
+						Objects.equals(value, money.value);
+//		return Double.compare(money.value, value) == 0 && currency == money.currency;
 	}
 
 	// Helpers

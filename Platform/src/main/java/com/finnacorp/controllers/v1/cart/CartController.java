@@ -23,6 +23,7 @@ import com.finnacorp.models.Menu;
 import com.finnacorp.models.MenuItem;
 import com.finnacorp.models.User;
 import com.stripe.model.Charge;
+import com.stripe.model.Refund;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,8 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.Principal;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -241,20 +244,21 @@ public class CartController {
 			String cartKey = CART_KEY_PREFIX + user.getUuid();
 			List<CartItem> cartItems = getFromRedisCart(cartKey);
 
-			double total = cartItems.stream()
-							.mapToDouble(item -> item.getPrice() * item.getQuantity())
-							.sum();
+			BigDecimal total = cartItems.stream()
+							.map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+							.reduce(BigDecimal.ZERO, BigDecimal::add);
 
-			// total
-//			double fee = total * 0.035;
-			double ifee = total * this.fee;
+			BigDecimal feeRate = BigDecimal.valueOf(this.fee);
+			BigDecimal feeAmount = total.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+			BigDecimal grandTotal = total.add(feeAmount).setScale(2, RoundingMode.HALF_UP);
 
 			return ResponseEntity.ok(Map.of(
 							"message", "Cart total calculated successfully",
 							"success", true,
-							"data", Map.of("total", Math.round((total + ifee) * 100) / 100.0,
-											"subtotal", Math.round(total * 100) / 100.0,
-											"fee", Math.round(ifee * 100) / 100.0
+							"data", Map.of(
+											"total", grandTotal,
+											"subtotal", total.setScale(2, RoundingMode.HALF_UP),
+											"fee", feeAmount
 							)
 			));
 		} catch (Exception e) {
@@ -295,19 +299,21 @@ public class CartController {
 							.collect(Collectors.toList());
 
 			// total
-			double total = cartItemResponses.stream()
-							.mapToDouble(item -> item.getPrice() * item.getQuantity())
-							.sum();
+			BigDecimal total = cartItems.stream()
+							.map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+							.reduce(BigDecimal.ZERO, BigDecimal::add);
 			// add 3.5% to total
-			double ifee = total * this.fee;
+			BigDecimal feeRate = BigDecimal.valueOf(this.fee);
+			BigDecimal feeAmount = total.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+			BigDecimal grandTotal = total.add(feeAmount).setScale(2, RoundingMode.HALF_UP);
 
 			return ResponseEntity.ok(Map.of(
 							"message", "Cart retrieved successfully",
 							"success", true,
 							"data", cartItemResponses,
-							"subtotal", Math.round(total * 100) / 100.0,
-							"total", Math.round(ifee * 100 + total * 100) / 100.0,
-							"fee", Math.round(ifee * 100) / 100.0
+							"subtotal", total.setScale(2, RoundingMode.HALF_UP),
+							"total", grandTotal,
+							"fee", feeAmount
 			));
 		} catch (Exception e) {
 			log.error("Failed to retrieve cart for user {}: {}", user.getUuid(), e.getMessage());
@@ -321,7 +327,7 @@ public class CartController {
 	public ResponseEntity<Map<String, Object>> confirmCart(
 					@RequestParam("aid") Integer addressId,
 					@RequestParam("cid") Integer paymentMethodId,
-					Principal principal) {
+					Principal principal) throws Exception {
 
 		if (principal == null || !(principal instanceof UsernamePasswordAuthenticationToken)) {
 			return buildResponse(HttpStatus.UNAUTHORIZED, "Authentication required", false, null);
@@ -337,29 +343,47 @@ public class CartController {
 			return buildResponse(HttpStatus.BAD_REQUEST, "Invalid address or payment method ID", false, null);
 		}
 
-		try {
-			String cartKey = CART_KEY_PREFIX + user.getUuid();
-			List<CartItem> cartItems = getFromRedisCart(cartKey);
+//		try {
+		String cartKey = CART_KEY_PREFIX + user.getUuid();
+		List<CartItem> cartItems = getFromRedisCart(cartKey);
 
-			if (cartItems.isEmpty()) {
-				return buildResponse(HttpStatus.BAD_REQUEST, "Cart is empty", false, null);
+		if (cartItems.isEmpty()) {
+			return buildResponse(HttpStatus.BAD_REQUEST, "Cart is empty", false, null);
+		}
+
+		// check if user already has an order, which isnt delivered
+//		Map<Object, Object> existingOrders = redisTemplate.opsForHash().entries("orders:" + user.getUuid());
+		String existingOrders = redisTemplate.opsForValue().get(String.format("order:%s", user.getUuid()));
+		if (existingOrders == null) {
+			existingOrders = "{}"; // if no orders, set to empty map
+		}
+		Map<String, Object> existingOrderMap = existingOrders != null
+						? objectMapper.readValue(existingOrders, Map.class)
+						: Collections.emptyMap();
+
+		if (!existingOrderMap.isEmpty()) {
+			String status = (String) existingOrderMap.get("status");
+			if (status == null || !status.equals("ORDER_DELIVERED") && !status.equals("ORDER_CANCELLED_BY_MERCHANT")) {
+				return buildResponse(HttpStatus.BAD_REQUEST,
+								"You cannot place a new order while you have an existing pending order", false, null);
 			}
+		}
 
-			// Here you would typically process the order, e.g., create an order record
-			// and charge the payment method. This is a placeholder for that logic.
-			log.info("Order confirmed for user {} with address ID {} and payment method ID {}",
-							user.getUuid(), addressId, paymentMethodId);
-			ChargeClient cc = new ChargeClient(user);
+		// Here you would typically process the order, e.g., create an order record
+		// and charge the payment method. This is a placeholder for that logic.
+		log.info("Order confirmed for user {} with address ID {} and payment method ID {}",
+						user.getUuid(), addressId, paymentMethodId);
+		ChargeClient cc = new ChargeClient(user);
 
-			if (!cc.doesCardExist(paymentMethodId)) {
-				return badRequest("Invalid card ID", "invalid_card_id");
-			}
+		if (!cc.doesCardExist(paymentMethodId)) {
+			return badRequest("Invalid card ID", "invalid_card_id");
+		}
 
-			double total = cartItems.stream()
-							.mapToDouble(item -> item.getPrice() * item.getQuantity())
-							.sum();
+		BigDecimal total = cartItems.stream()
+						.map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+						.reduce(BigDecimal.ZERO, BigDecimal::add);
 
-			// total
+		// total
 
 //							"message", "Cart total calculated successfully",
 //							"success", true,
@@ -368,16 +392,22 @@ public class CartController {
 //											"fee", Math.round(fee * 100) / 100.0
 //							)
 
-			Charge cCharge = cc.preAuthoriseCard(
-							paymentMethodId,
-							new Money(
-											Currency.TRY, Math.round((total * this.fee) * 100 + total * 100) / 100.0
-							)
-			);
+		BigDecimal feeRate = BigDecimal.valueOf(this.fee);
+		BigDecimal feeAmount = total.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal grandTotal = total.add(feeAmount).setScale(2, RoundingMode.HALF_UP);
+
+		Charge cCharge = cc.preAuthoriseCard(
+						paymentMethodId,
+						new Money(
+										Currency.TRY,
+										grandTotal
+						)
+		);
+		try {
 //			Math.round(ifee * 100 + total * 100) / 100.0
 			// log Math.round((total + fee) * 100) / 100.0
 			log.info("Charging card {} for user {}: amount = {} TRY",
-							paymentMethodId, user.getUuid(), Math.round((total * this.fee) * 100 + total * 100) / 100.0);
+							paymentMethodId, user.getUuid(), grandTotal);
 
 			if (cCharge == null) {
 				return badRequest("Failed to charge card", "charge_failed");
@@ -389,16 +419,61 @@ public class CartController {
 
 			// keep cCharge.getId()
 			log.info("Charge successful for user {}: {}", user.getUuid(), cCharge.getId());
+
+			UUID orderUuid = UUID.randomUUID();
+
+			// redis: orders:useruuid
+			// { orderUuid, orderDetails, "addressId": addressId, "items": cartItems, chargeId, timestamp, "status": "pending" }
+			// statuses, AWAITING_CONFIRMATION_FROM_MERCHANT, ORDER_PREPARING, ORDER_READY, ORDER_IN_TRANSIT, ORDER_DELIVERED, ORDER_CANCELLED_BY_MERCHANT
+			Map<String, Object> orderDetails = new HashMap<>();
+			orderDetails.put("orderUuid", orderUuid.toString());
+			orderDetails.put("addressId", addressId);
+			orderDetails.put("items", cartItems);
+			orderDetails.put("chargeId", cCharge.getId());
+			orderDetails.put("timestamp", System.currentTimeMillis());
+			orderDetails.put("status", "AWAITING_CONFIRMATION_FROM_MERCHANT");
+			orderDetails.put("userUuid", user.getUuid());
+			// save orderDetails to redis
+
+
+			redisTemplate.opsForValue().set(String.format("order:%s", user.getUuid()),
+							objectMapper.writeValueAsString(orderDetails), CART_TTL_DAYS, TimeUnit.DAYS);
+
+//			redisTemplate.opsForHash().putAll("orders:" + user.getUuid(), orderDetails);
+
 			// Clear the cart after confirmation
 //			updateRedisCart(cartKey, new ArrayList<>());
 //
 			return buildResponse(HttpStatus.OK, "Order confirmed successfully", true, null);
-
 		} catch (Exception e) {
-			log.error("Failed to confirm cart for user {}: {}", user.getUuid(), e.getMessage());
+			// chargeback
+			// were they charged?
+			if (cCharge != null && cCharge.getPaid()) {
+				log.warn("Charge failed for user {}, but charge was successful. Refunding charge {}",
+								user.getUuid(), cCharge.getId());
+				Refund cR = cc.refundCharge(cCharge.getId());
+				if (cR != null) {
+					return badRequest("Failed to charge card, but charge was successful. We've refunded the charge.",
+									"charge_failed_refunded");
+				}
+				log.error("Failed to refund charge for user {}: {}", user.getUuid(), cR.getFailureReason());
+				return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+								"Failed to charge card and refund the charge: '" + e.getMessage() + "'. ChargeID " + cCharge.getId(), false, null);
+			} else {
+				log.error("Failed to charge card for user {}: {}", user.getUuid(), e.getMessage(), e);
+			}
 			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
 							"Failed to confirm cart: " + e.getMessage(), false, null);
+//			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+//							"We've encountered an error while confirming your cart. Please try again later.",
 		}
+
+//		} catch (Exception e) {
+//			// charge
+//			log.error("Failed to confirm cart for user {}: {}", user.getUuid(), e.getMessage());
+//			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+//							"Failed to confirm cart: " + e.getMessage(), false, null);
+//		}
 	}
 
 
@@ -538,7 +613,7 @@ public class CartController {
 		private Integer itemId;
 		private UUID menuUuid;
 		private Integer quantity;
-		private Double price;
+		private BigDecimal price;
 
 		public CartItem() {
 		}
@@ -548,11 +623,13 @@ public class CartController {
 						@JsonProperty("itemId") Integer itemId,
 						@JsonProperty("menuUuid") UUID menuUuid,
 						@JsonProperty("quantity") Integer quantity,
-						@JsonProperty("price") Double price) {
+						@JsonProperty("price") BigDecimal price) {
 			this.itemId = itemId;
 			this.menuUuid = menuUuid;
 			this.quantity = quantity;
-			this.price = price;
+			// round price to 2 decimal places
+			this.price = BigDecimal.valueOf(price.doubleValue())
+							.setScale(2, RoundingMode.HALF_UP);
 		}
 	}
 
@@ -563,9 +640,9 @@ public class CartController {
 		private UUID menuUuid;
 		private Integer quantity;
 		private String itemName;
-		private Double price;
+		private BigDecimal price;
 
-		public CartItemResponse(Integer itemId, UUID menuUuid, Integer quantity, String itemName, Double price) {
+		public CartItemResponse(Integer itemId, UUID menuUuid, Integer quantity, String itemName, BigDecimal price) {
 			this.itemId = itemId;
 			this.menuUuid = menuUuid;
 			this.quantity = quantity;

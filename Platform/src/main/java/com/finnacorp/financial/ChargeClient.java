@@ -18,7 +18,9 @@ import com.finnacorp.models.BillingMethod;
 import com.finnacorp.models.User;
 import com.stripe.exception.InvalidRequestException;
 import com.stripe.model.Charge;
+import com.stripe.model.Refund;
 import com.stripe.param.ChargeCreateParams;
+import com.stripe.param.RefundCreateParams;
 
 public class ChargeClient {
 	private static final double STRIPE_PERCENT = 3.5;
@@ -238,5 +240,28 @@ public class ChargeClient {
 		if (rate == null) return null; // rate not available
 
 		return amount * rate;
+	}
+
+	// refund
+	public Refund refundCharge(String chargeId) {
+		try {
+			Charge charge = Charge.retrieve(chargeId);
+			if (charge != null) {
+				RefundCreateParams refundParams = RefundCreateParams.builder()
+								.setCharge(chargeId)
+								.build();
+				Refund refund = Refund.create(refundParams);
+				if (refund != null && refund.getStatus().equals("succeeded")) {
+					return refund; // Return the successful refund object
+				} else {
+					return null; // Refund failed or was not successful
+				}
+			} else {
+				return null; // Charge not found
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null; // Error occurred while refunding the charge
+		}
 	}
 }
