@@ -71,4 +71,6 @@ public interface Database {
 	//	boolean addUserAddress(User user, String address1, String address2, String address3, String city, String country, String companyname, String latlong, String phonenumber);
 	boolean addUserAddress(User user, UserAddress address);
 
+	UserAddress getUserAddressByCid(User user, int cid);
+
 }

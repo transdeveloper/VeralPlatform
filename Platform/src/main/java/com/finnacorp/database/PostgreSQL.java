@@ -523,9 +523,12 @@ public class PostgreSQL implements Database {
 			statement.setObject(1, user.getUuid(), Types.OTHER);
 			ResultSet resultSet = statement.executeQuery();
 			List<UserAddress> addresses = new ArrayList<>();
+			Integer cid = 0;
 			while (resultSet.next()) {
+				cid++;
 				UserAddress address = new UserAddress();
 				address.setId(resultSet.getInt("id"));
+				address.setCid(cid);
 				address.setUseruuid(user.getUuid());
 				address.setAddress1(resultSet.getString("address1"));
 				address.setAddress2(resultSet.getString("address2"));
@@ -542,6 +545,40 @@ public class PostgreSQL implements Database {
 			new Logger(Logger.LogLevel.ERROR, "Error getting user addresses: " + e.getMessage()).log();
 			return null;
 		}
+	}
+
+	// get address by cid
+	@Override
+	public UserAddress getUserAddressByCid(User user, int cid) {
+		if (user == null || cid <= 0) {
+			return null;
+//			throw new IllegalArgumentException("User or cid is invalid");
+		}
+		String query = "SELECT * FROM pub.user_address WHERE useruuid = ? ORDER BY id LIMIT 1 OFFSET ?";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setObject(1, user.getUuid(), Types.OTHER);
+			statement.setInt(2, cid - 1); // cid is 1-based index
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				UserAddress address = new UserAddress();
+				address.setId(resultSet.getInt("id"));
+				address.setCid(cid);
+				address.setUseruuid(user.getUuid());
+				address.setAddress1(resultSet.getString("address1"));
+				address.setAddress2(resultSet.getString("address2"));
+				address.setAddress3(resultSet.getString("address3"));
+				address.setCity(resultSet.getString("city"));
+				address.setCountry(resultSet.getString("country"));
+				address.setCompanyname(resultSet.getString("companyname"));
+				address.setLatlong(resultSet.getString("latlong"));
+				address.setPhonenumber(resultSet.getString("phonenumber"));
+				return address;
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting user address by cid: " + e.getMessage()).log();
+		}
+		return null;
 	}
 
 	@Override

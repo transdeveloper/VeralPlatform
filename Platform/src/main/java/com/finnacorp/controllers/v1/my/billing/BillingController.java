@@ -118,6 +118,12 @@ public class BillingController {
 			return notFound("User not found", "user_not_found");
 		}
 
+
+		// cid cannot be null or less than 1
+		if (cid == null || cid < 1) {
+			return badRequest("Invalid card ID", "invalid_card_id");
+		}
+
 		try {
 			ChargeClient cc = new ChargeClient(user);
 			if (!cc.doesCardExist(cid)) {

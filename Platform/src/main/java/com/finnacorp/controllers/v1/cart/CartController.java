@@ -16,9 +16,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.finnacorp.MainPlatform;
+import com.finnacorp.financial.ChargeClient;
+import com.finnacorp.financial.Currency;
+import com.finnacorp.financial.Money;
 import com.finnacorp.models.Menu;
 import com.finnacorp.models.MenuItem;
 import com.finnacorp.models.User;
+import com.stripe.model.Charge;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -45,10 +49,9 @@ public class CartController {
 
 	private static final String CART_KEY_PREFIX = "cart:";
 	private static final long CART_TTL_DAYS = 1;
-
+	private final double fee = 0.035;
 	@Autowired
 	private RedisTemplate<String, String> redisTemplate;
-
 	@Autowired
 	private ObjectMapper objectMapper;
 
@@ -243,14 +246,15 @@ public class CartController {
 							.sum();
 
 			// total
-			double fee = total * 0.035;
+//			double fee = total * 0.035;
+			double ifee = total * this.fee;
 
 			return ResponseEntity.ok(Map.of(
 							"message", "Cart total calculated successfully",
 							"success", true,
-							"data", Map.of("total", Math.round((total + fee) * 100) / 100.0,
+							"data", Map.of("total", Math.round((total + ifee) * 100) / 100.0,
 											"subtotal", Math.round(total * 100) / 100.0,
-											"fee", Math.round(fee * 100) / 100.0
+											"fee", Math.round(ifee * 100) / 100.0
 							)
 			));
 		} catch (Exception e) {
@@ -295,15 +299,15 @@ public class CartController {
 							.mapToDouble(item -> item.getPrice() * item.getQuantity())
 							.sum();
 			// add 3.5% to total
-			double fee = total * 0.035;
+			double ifee = total * this.fee;
 
 			return ResponseEntity.ok(Map.of(
 							"message", "Cart retrieved successfully",
 							"success", true,
 							"data", cartItemResponses,
 							"subtotal", Math.round(total * 100) / 100.0,
-							"total", Math.round(fee * 100 + total * 100) / 100.0,
-							"fee", Math.round(fee * 100) / 100.0
+							"total", Math.round(ifee * 100 + total * 100) / 100.0,
+							"fee", Math.round(ifee * 100) / 100.0
 			));
 		} catch (Exception e) {
 			log.error("Failed to retrieve cart for user {}: {}", user.getUuid(), e.getMessage());
@@ -311,6 +315,130 @@ public class CartController {
 							"Failed to retrieve cart: " + e.getMessage(), false, null);
 		}
 	}
+
+	// /confirm, we require address id, and payment method id
+	@PostMapping(value = "/confirm", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Map<String, Object>> confirmCart(
+					@RequestParam("aid") Integer addressId,
+					@RequestParam("cid") Integer paymentMethodId,
+					Principal principal) {
+
+		if (principal == null || !(principal instanceof UsernamePasswordAuthenticationToken)) {
+			return buildResponse(HttpStatus.UNAUTHORIZED, "Authentication required", false, null);
+		}
+
+		User user = extractUser(principal);
+		if (user == null) {
+			return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid user authentication", false, null);
+		}
+
+		// addressid and paymentMethodId cannot be null or less than 1
+		if (addressId == null || addressId < 1 || paymentMethodId == null || paymentMethodId < 1) {
+			return buildResponse(HttpStatus.BAD_REQUEST, "Invalid address or payment method ID", false, null);
+		}
+
+		try {
+			String cartKey = CART_KEY_PREFIX + user.getUuid();
+			List<CartItem> cartItems = getFromRedisCart(cartKey);
+
+			if (cartItems.isEmpty()) {
+				return buildResponse(HttpStatus.BAD_REQUEST, "Cart is empty", false, null);
+			}
+
+			// Here you would typically process the order, e.g., create an order record
+			// and charge the payment method. This is a placeholder for that logic.
+			log.info("Order confirmed for user {} with address ID {} and payment method ID {}",
+							user.getUuid(), addressId, paymentMethodId);
+			ChargeClient cc = new ChargeClient(user);
+
+			if (!cc.doesCardExist(paymentMethodId)) {
+				return badRequest("Invalid card ID", "invalid_card_id");
+			}
+
+			double total = cartItems.stream()
+							.mapToDouble(item -> item.getPrice() * item.getQuantity())
+							.sum();
+
+			// total
+
+//							"message", "Cart total calculated successfully",
+//							"success", true,
+//							"data", Map.of("total", Math.round((total + fee) * 100) / 100.0,
+//											"subtotal", Math.round(total * 100) / 100.0,
+//											"fee", Math.round(fee * 100) / 100.0
+//							)
+
+			Charge cCharge = cc.preAuthoriseCard(
+							paymentMethodId,
+							new Money(
+											Currency.TRY, Math.round((total * this.fee) * 100 + total * 100) / 100.0
+							)
+			);
+//			Math.round(ifee * 100 + total * 100) / 100.0
+			// log Math.round((total + fee) * 100) / 100.0
+			log.info("Charging card {} for user {}: amount = {} TRY",
+							paymentMethodId, user.getUuid(), Math.round((total * this.fee) * 100 + total * 100) / 100.0);
+
+			if (cCharge == null) {
+				return badRequest("Failed to charge card", "charge_failed");
+			}
+
+			if (!cCharge.getPaid()) {
+				return badRequest("Failed to charge test card", "charge_failed");
+			}
+
+			// keep cCharge.getId()
+			log.info("Charge successful for user {}: {}", user.getUuid(), cCharge.getId());
+			// Clear the cart after confirmation
+//			updateRedisCart(cartKey, new ArrayList<>());
+//
+			return buildResponse(HttpStatus.OK, "Order confirmed successfully", true, null);
+
+		} catch (Exception e) {
+			log.error("Failed to confirm cart for user {}: {}", user.getUuid(), e.getMessage());
+			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+							"Failed to confirm cart: " + e.getMessage(), false, null);
+		}
+	}
+
+
+	private ResponseEntity<Map<String, Object>> unauthorized() {
+		return ResponseEntity.status(401).body(Map.of(
+						"success", false,
+						"error", "Unauthorized",
+						"i18n", "unauthorized",
+						"timestamp", System.currentTimeMillis()
+		));
+	}
+
+	private ResponseEntity<Map<String, Object>> notFound(String error, String i18n) {
+		return ResponseEntity.status(404).body(Map.of(
+						"success", false,
+						"error", error,
+						"i18n", i18n,
+						"timestamp", System.currentTimeMillis()
+		));
+	}
+
+	private ResponseEntity<Map<String, Object>> badRequest(String error, String i18n) {
+		return ResponseEntity.status(400).body(Map.of(
+						"success", false,
+						"error", error,
+						"i18n", i18n,
+						"timestamp", System.currentTimeMillis()
+		));
+	}
+
+	private ResponseEntity<Map<String, Object>> serverError(Exception e) {
+		return ResponseEntity.status(500).body(Map.of(
+						"success", false,
+						"error", "Internal Server Error",
+						"i18n", "internal_server_error",
+						"timestamp", System.currentTimeMillis(),
+						"details", e.getMessage()
+		));
+	}
+
 
 	private User extractUser(Principal principal) {
 		Object principalObj = ((UsernamePasswordAuthenticationToken) principal).getPrincipal();

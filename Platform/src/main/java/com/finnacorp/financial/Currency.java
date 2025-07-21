@@ -44,4 +44,8 @@ public enum Currency {
 			return null; // or throw custom exception
 		}
 	}
+
+	public String getCode() {
+		return this.name();
+	}
 }

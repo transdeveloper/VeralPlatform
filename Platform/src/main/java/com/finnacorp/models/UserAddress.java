@@ -30,6 +30,8 @@ public class UserAddress {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
 
+	private Integer cid;
+
 	private UUID useruuid;
 
 	private String address1; // Neighbourhood/Mahalle

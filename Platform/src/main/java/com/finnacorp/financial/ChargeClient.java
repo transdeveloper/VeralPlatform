@@ -87,19 +87,20 @@ public class ChargeClient {
 			String stripeCurrency;
 
 			// Only GBP and USD are supported; convert if needed
-			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
-				stripeCurrency = cardCurrency.name().toLowerCase();
-			} else {
-				// Convert to GBP as default if not GBP or USD
-				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
-				if (convertedValue == null) return null; // Conversion failed
-				price = new Money(Currency.GBP, convertedValue);
-				stripeCurrency = "gbp";
-			}
+//			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
+//				stripeCurrency = cardCurrency.name().toLowerCase();
+//			} else {
+//				// Convert to GBP as default if not GBP or USD
+//				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
+//				if (convertedValue == null) return null; // Conversion failed
+//				price = new Money(Currency.GBP, convertedValue);
+//				stripeCurrency = "gbp";
+//			}
 
 			ChargeCreateParams params = ChargeCreateParams.builder()
 							.setAmount(price.getValueInCents())
-							.setCurrency(stripeCurrency)
+//							.setCurrency(stripeCurrency)
+							.setCurrency(cardCurrency.getCode())
 							.setCustomer(method.getCustomerid())
 							.setSource(method.getSource())
 							.setDescription("Payment from " + user.getEmail())
@@ -148,19 +149,20 @@ public class ChargeClient {
 			String stripeCurrency;
 
 			// Only GBP and USD are supported; convert if needed
-			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
-				stripeCurrency = cardCurrency.name().toLowerCase();
-			} else {
-				// Convert to GBP as default if not GBP or USD
-				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
-				if (convertedValue == null) return null; // Conversion failed
-				price = new Money(Currency.GBP, convertedValue);
-				stripeCurrency = "gbp";
-			}
+//			if (cardCurrency == Currency.GBP || cardCurrency == Currency.USD) {
+//				stripeCurrency = cardCurrency.name().toLowerCase();
+//			} else {
+//				// Convert to GBP as default if not GBP or USD
+//				Double convertedValue = convert(cardCurrency.name(), "GBP", price.getValue());
+//				if (convertedValue == null) return null; // Conversion failed
+//				price = new Money(Currency.GBP, convertedValue);
+//				stripeCurrency = "gbp";
+//			}
 
 			ChargeCreateParams params = ChargeCreateParams.builder()
 							.setAmount(price.getValueInCents())
-							.setCurrency(stripeCurrency)
+//							.setCurrency(stripeCurrency)
+							.setCurrency(cardCurrency.getCode())
 							.setCustomer(method.getCustomerid())
 							.setSource(method.getSource())
 							.setDescription("Payment from " + user.getEmail())
