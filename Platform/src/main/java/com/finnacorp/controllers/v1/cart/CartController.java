@@ -139,7 +139,7 @@ public class CartController {
 					@Valid @RequestBody CartItemAdjustRequest request,
 					Principal principal) {
 
-		if (principal == null || !(principal instanceof UsernamePasswordAuthenticationToken)) {
+		if (!(principal instanceof UsernamePasswordAuthenticationToken)) {
 			return buildResponse(HttpStatus.UNAUTHORIZED, "Authentication required", false, null);
 		}
 

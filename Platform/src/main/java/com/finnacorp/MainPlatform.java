@@ -38,7 +38,7 @@ public class MainPlatform {
 
 	private static final AtomicBoolean running = new AtomicBoolean(true);
 	public static String mainApiUrl;
-	public static String buildVersion = "0.0.1-SNAPSHOT";
+	public static String buildVersion = "1.0.0";
 	public static Boolean isRunning = false;
 	public static Database mainDatabase;
 	public static Map<String, Double> exchangeRates = new HashMap<>();
