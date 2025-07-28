@@ -607,9 +607,7 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public Map<Object, Object> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
-		LinkedList<Restaurant> restaurants = new LinkedList<>();
-
+	public RestaurantMain.GetRestaurantsWithPageAndLimitResponse getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
 		// Combined query for data retrieval and count
 		String query = """
 						WITH paginated_restaurants AS (
@@ -639,12 +637,37 @@ public class PostgreSQL implements Database {
 
 		int totalRecords = 0;
 
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setInt(1, page);
+			statement.setInt(2, limit);
+			ResultSet resultSet = statement.executeQuery();
+
+			LinkedList<Restaurant> restaurants = new LinkedList<>();
+
+			while (resultSet.next()) {
+				Restaurant restaurant = new Restaurant(
+								UUID.fromString(resultSet.getString("uuid")),
+								null,
+								resultSet.getString("display_name"),
+								resultSet.getString("main_category"),
+								resultSet.getBoolean("isverified"),
+								resultSet.getString("latlong")
+						);
+				restaurants.add(restaurant);
+			}
+
+			RestaurantMain.GetRestaurantsWithPageAndLimitResponse response = new RestaurantMain.GetRestaurantsWithPageAndLimitResponse(totalRecords, restaurants);
+
+			return response;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting all restaurants with page and limit: " + e.getMessage()).log();
+		}
+		return null;
 	}
 
-
 	@Override
-	public List<HashMap<String, Object>> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit) {
-		List<HashMap<String, Object>> restaurants = new ArrayList<>();
+	public LinkedList<Restaurant> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit) {
 		String sql = """
 						SELECT 
 						restaurant AS restaurantUUID,
@@ -669,6 +692,8 @@ public class PostgreSQL implements Database {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(sql)) {
 
+			LinkedList<Restaurant> restaurants = new LinkedList<>();
+
 			// Set query parameters
 			statement.setDouble(1, clientLat);
 			statement.setDouble(2, clientLon);
@@ -686,18 +711,52 @@ public class PostgreSQL implements Database {
 
 			// Process the result set
 			while (resultSet.next()) {
-				HashMap<String, Object> restaurant = new HashMap<>();
-//                restaurant.put("restaurantUUID", resultSet.getString("restaurantUUID"));
-				restaurant.put("restaurant", getRestaurantByUUID(UUID.fromString(resultSet.getString("restaurantUUID"))).get(0));
-//				getRestaurantByUUID()
-				restaurant.put("latitude", resultSet.getDouble("latitude"));
-				restaurant.put("longitude", resultSet.getDouble("longitude"));
-				restaurant.put("distance", resultSet.getDouble("distance"));
+				Restaurant restaurant = new Restaurant(
+								UUID.fromString(resultSet.getString("restaurantUUID")),
+								null,
+								resultSet.getString("display_name"),
+								resultSet.getString("main_category"),
+								resultSet.getBoolean("isverified"),
+								resultSet.getString("latlong")
+						);
 				restaurants.add(restaurant);
 			}
+			return restaurants;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting nearby restaurants: " + e.getMessage()).log();
 		}
-		return restaurants;
+		return null;
+	}
+
+	public int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius) {
+		String countSql = """
+								SELECT COUNT(*) AS total
+								FROM database.locations
+								WHERE isverified = true
+								  AND (6371 * ACOS(
+								        COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
+								        COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
+								        SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
+								      )) <= ?;
+								""";
+
+		try (Connection connection = getConnection();
+			 PreparedStatement statement = connection.prepareStatement(countSql)) {
+
+			// Set query parameters
+			statement.setDouble(1, clientLat);
+			statement.setDouble(2, clientLon);
+			statement.setDouble(3, clientLat);
+			statement.setDouble(4, radius);
+
+			ResultSet resultSet = statement.executeQuery();
+
+			if (resultSet.next()) {
+				return resultSet.getInt("total");
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting total count of nearby restaurants: " + e.getMessage()).log();
+		}
+		return 0; // Return 0 if there is an error
 	}
 }

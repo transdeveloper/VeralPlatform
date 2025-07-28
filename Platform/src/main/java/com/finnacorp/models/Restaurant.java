@@ -23,16 +23,16 @@ public class Restaurant {
 	public UUID uuid;
 	public UUID ownerUUID;
 	public String displayName;
-	public String main_category;
+	public String mainCategory;
 	public Boolean isVerified;
 	public String latlong;
 	public Menu menu;
 
-	public Restaurant(UUID uuid, UUID ownerUUID, String displayName, String main_category, Boolean isVerified, String latlong) {
+	public Restaurant(UUID uuid, UUID ownerUUID, String displayName, String mainCategory, Boolean isVerified, String latlong) {
 		this.uuid = uuid;
 		this.ownerUUID = ownerUUID;
 		this.displayName = displayName;
-		this.main_category = main_category;
+		this.mainCategory = mainCategory;
 		this.isVerified = isVerified;
 		this.latlong = latlong;
 	}

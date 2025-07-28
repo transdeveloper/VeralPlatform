@@ -13,15 +13,9 @@
 package com.finnacorp.database;
 
 import com.finnacorp.controllers.v1.restaurant.RestaurantMain;
-import com.finnacorp.models.BillingMethod;
-import com.finnacorp.models.Menu;
-import com.finnacorp.models.User;
-import com.finnacorp.models.UserAddress;
+import com.finnacorp.models.*;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public interface Database {
 	boolean setup(String url, String username, String password);
@@ -68,7 +62,7 @@ public interface Database {
 
 	List<UserAddress> getUserAddresses(User user);
 
-	List<HashMap<String, Object>> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit);
+	LinkedList<Restaurant> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit);
 
 	boolean deleteUserAddress(User user, int addressId);
 
@@ -77,6 +71,7 @@ public interface Database {
 
 	UserAddress getUserAddressByCid(User user, int cid);
 
+	RestaurantMain.GetRestaurantsWithPageAndLimitResponse getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
 
-	Map<Object, Object> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
+	int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius);
 }
