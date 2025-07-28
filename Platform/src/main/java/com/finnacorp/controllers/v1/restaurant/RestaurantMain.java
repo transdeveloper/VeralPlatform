@@ -13,6 +13,7 @@
 package com.finnacorp.controllers.v1.restaurant;
 
 import com.finnacorp.MainPlatform;
+import com.finnacorp.models.Restaurant;
 import com.finnacorp.models.User;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -23,19 +24,93 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/v1/restaurant/")
 public class RestaurantMain {
+
+
+	// location=1,1&limit=10&page=1
+	@CrossOrigin(origins = "*")
+	@GetMapping(value = "/nearby", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Map<String, Object>> getNearbyRestaurants(
+					@Parameter(description = "Number of items to return") @RequestParam(defaultValue = "10") Integer limit,
+					@Parameter(description = "Page number") @RequestParam(defaultValue = "1") Integer page,
+					@Parameter(description = "Location in the format 'lat,lng'") @RequestParam(defaultValue = "0,0") String location) {
+		if (page < 1 || limit < 1) {
+			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
+		}
+		if (limit > 10) {
+			return new ResponseEntity<>(Map.of("error", "Limit cannot be more than 10", "i18n", "limit_too_high", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
+		}
+
+		// example: /api/v1/restaurant/nearby?location=0,0&limit=10&page=1
+		if (!location.matches("^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$")) {
+			return new ResponseEntity<>(Map.of("error", "Invalid location. Must be in the format 'lat,lng'", "i18n", "invalid_location", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
+		}
+
+		String[] latlong = location.split(",");
+		double latitude = Double.parseDouble(latlong[0]);
+		double longitude = Double.parseDouble(latlong[1]);
+
+		List<HashMap<String, Object>> restaurants = MainPlatform.mainDatabase.getNearbyRestaurants(latitude, longitude, 5, page, limit);
+		Integer total = MainPlatform.mainDatabase.getNearbyRestaurantsCount(latitude, longitude, 5);
+		if (restaurants == null) {
+			return new ResponseEntity<>(Map.of("restaurants", Collections.emptyList(), "total", 0, "success", true, "timestamp", new Date().getTime()), HttpStatus.OK);
+		}
+
+		List<Map<String, Object>> restaurantMap = new ArrayList<>();
+		for (HashMap<String, Object> restaurant : restaurants) {
+			Map<String, Object> foundRestaurant = new HashMap<>();
+			foundRestaurant.put("restaurant", restaurant.get("restaurant"));
+			foundRestaurant.put("distance", restaurant.get("distance"));
+			foundRestaurant.put("latitude", restaurant.get("latitude"));
+			foundRestaurant.put("longitude", restaurant.get("longitude"));
+			restaurantMap.add(foundRestaurant);
+		}
+
+		return new ResponseEntity<>(Map.of("results", restaurantMap,
+						"page", page,
+						"total", total,
+						"totalPages", (total + limit - 1) / limit,
+						"success", true, "timestamp", new Date().getTime()), HttpStatus.OK);
+	}
+
+
+	@CrossOrigin(origins = "*")
+	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Object> getRestaurantsWithPageAndLimit(
+					@RequestParam(defaultValue = "10") Integer limit,
+					@RequestParam(defaultValue = "1") Integer page) {
+		if (page < 1 || limit < 1) {
+			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
+		}
+		if (limit > 25) {
+			return new ResponseEntity<>(Map.of("error", "Limit cannot be more than 25", "i18n", "limit_too_high", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
+		}
+		Map<Object, Object> restaurantMap = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
+		return new ResponseEntity<>(restaurantMap, HttpStatus.OK);
+	}
+
+	@CrossOrigin(origins = "*")
+	@GetMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Map<Object, Object>> getResource(@PathVariable UUID uuid) {
+//		ArrayList<Map<String, Object>> restaurantResponse = MainPlatform.mainDatabase.getRestaurant(uuid);
+		if (restaurantResponse != null && !restaurantResponse.isEmpty()) {
+			return ResponseEntity.ok()
+							.body(Map.of("restaurant", restaurantResponse, "success", true, "i18n", "restaurant_found", "message", "Locations retrieved successfully", "timestamp", new Date().getTime()));
+		}
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+						.body(Map.of("error", "Restaurant not found", "i18n", "restaurant_not_found", "success", false, "timestamp", new Date().getTime()));
+	}
+
 	@GetMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<getRestaurantResponse> getRestaurant(@PathVariable("uuid") UUID uuid) {
 		getRestaurantResponse response;
-		response = MainPlatform.mainDatabase.getRestaurant(uuid);
+		response = MainPlatform.mainDatabase.getRestaurantByUUID(uuid);
 		if (response == null) {
 			return new ResponseEntity<>(new getRestaurantResponse(null, null, null, null), org.springframework.http.HttpStatus.NOT_FOUND);
 		}
@@ -79,6 +154,16 @@ public class RestaurantMain {
 
 		boolean deleted = MainPlatform.mainDatabase.deleteRestaurant(uuid, user);
 		return ResponseEntity.status(deleted ? HttpStatus.OK : HttpStatus.NOT_FOUND).body(new deleteResponse(uuid, deleted));
+	}
+
+	public static class GetRestaurantsWithPageAndLimitResponse {
+		int total;
+		LinkedList<Restaurant> restaurants;
+
+		public void getRestaurantsWithPageAndLimitResponse(int total, LinkedList<Restaurant> restaurants) {
+			this.total = total;
+			this.restaurants = restaurants;
+		}
 	}
 
 	@Getter

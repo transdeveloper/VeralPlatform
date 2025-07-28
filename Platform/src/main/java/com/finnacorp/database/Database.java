@@ -18,7 +18,9 @@ import com.finnacorp.models.Menu;
 import com.finnacorp.models.User;
 import com.finnacorp.models.UserAddress;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface Database {
@@ -43,7 +45,7 @@ public interface Database {
 
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
 
-	RestaurantMain.getRestaurantResponse getRestaurant(UUID uuid);
+	RestaurantMain.getRestaurantResponse getRestaurantByUUID(UUID uuid);
 
 	boolean deleteRestaurant(UUID uuid, User user);
 
@@ -66,6 +68,8 @@ public interface Database {
 
 	List<UserAddress> getUserAddresses(User user);
 
+	List<HashMap<String, Object>> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit);
+
 	boolean deleteUserAddress(User user, int addressId);
 
 	//	boolean addUserAddress(User user, String address1, String address2, String address3, String city, String country, String companyname, String latlong, String phonenumber);
@@ -73,4 +77,6 @@ public interface Database {
 
 	UserAddress getUserAddressByCid(User user, int cid);
 
+
+	Map<Object, Object> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
 }

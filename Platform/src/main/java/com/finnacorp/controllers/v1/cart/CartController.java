@@ -432,12 +432,15 @@ public class CartController {
 			orderDetails.put("chargeId", cCharge.getId());
 			orderDetails.put("timestamp", System.currentTimeMillis());
 			orderDetails.put("status", "AWAITING_CONFIRMATION_FROM_MERCHANT");
+			
+			//keep status in both the db and redis, although update both redis and db, if tracking live, just read from redis
+			// so if merchant confirms, we can update the status to ORDER_PREPARING on both redis and db
+
 			orderDetails.put("userUuid", user.getUuid());
 			// save orderDetails to redis
 
 
-			redisTemplate.opsForValue().set(String.format("order:%s", user.getUuid()),
-							objectMapper.writeValueAsString(orderDetails), CART_TTL_DAYS, TimeUnit.DAYS);
+			redisTemplate.opsForValue().set(String.format("order:%s", user.getUuid()), objectMapper.writeValueAsString(orderDetails), CART_TTL_DAYS, TimeUnit.DAYS);
 
 //			redisTemplate.opsForHash().putAll("orders:" + user.getUuid(), orderDetails);
 
@@ -453,14 +456,14 @@ public class CartController {
 								user.getUuid(), cCharge.getId());
 				Refund cR = cc.refundCharge(cCharge.getId());
 				if (cR != null) {
-					return badRequest("Failed to charge card, but charge was successful. We've refunded the charge.",
+					return badRequest("Failed to confirm order, but charge was successful. We've refunded the charge.",
 									"charge_failed_refunded");
 				}
 				log.error("Failed to refund charge for user {}: {}", user.getUuid(), cR.getFailureReason());
 				return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
-								"Failed to charge card and refund the charge: '" + e.getMessage() + "'. ChargeID " + cCharge.getId(), false, null);
+								"Failed to confirm order and refund the charge: '" + e.getMessage() + "'. ChargeID " + cCharge.getId(), false, null);
 			} else {
-				log.error("Failed to charge card for user {}: {}", user.getUuid(), e.getMessage(), e);
+				log.error("Failed to confirm order for user {}: {}", user.getUuid(), e.getMessage(), e);
 			}
 			return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
 							"Failed to confirm cart: " + e.getMessage(), false, null);

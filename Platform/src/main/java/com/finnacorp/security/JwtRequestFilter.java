@@ -56,6 +56,15 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 			}
 		}
 
+		// add Access-Control-Allow-Origin header
+		response.setHeader("Access-Control-Allow-Origin", "*");
+//		Access-Control-Allow-Headers: Content-Type
+		response.setHeader("Access-Control-Allow-Headers", "Access-Control-Allow-Headers, Origin,Accept, X-Requested-With, Content-Type, Access-Control-Request-Method, Access-Control-Request-Headers");
+		//Access-Control-Allow-Credentials
+		response.setHeader("Access-Control-Allow-Credentials", "true");
+		//Access-Control-Allow-Methods
+		response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+
 		if (uuid != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 			User user = MainPlatform.mainDatabase.getUserByUUID(uuid);
 			if (user == null) {

@@ -21,9 +21,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public class PostgreSQL implements Database {
 
@@ -269,7 +267,7 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public RestaurantMain.getRestaurantResponse getRestaurant(UUID uuid) {
+	public RestaurantMain.getRestaurantResponse getRestaurantByUUID(UUID uuid) {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(
 						     "SELECT * FROM pub.restaurants WHERE uuid = ? AND isverified = true LIMIT 1")) {
@@ -606,5 +604,100 @@ public class PostgreSQL implements Database {
 			new Logger(Logger.LogLevel.ERROR, "Error updating user address: " + e.getMessage()).log();
 			return false;
 		}
+	}
+
+	@Override
+	public Map<Object, Object> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
+		LinkedList<Restaurant> restaurants = new LinkedList<>();
+
+		// Combined query for data retrieval and count
+		String query = """
+						WITH paginated_restaurants AS (
+						    SELECT DISTINCT
+						        r.uuid,
+						        r.display_name,
+						        r.isverified,
+						        r.main_category,
+						        l.phone,
+						        l.latlong,
+						        l.isverified AS location_verified,
+						        l.key AS location_key,
+						        m.restaurant AS menu,
+						        COUNT(*) OVER () AS total_count
+						    FROM
+						        pub.restaurants r
+						    LEFT JOIN
+						        pub.locations l ON r.uuid = l.restaurant
+						    LEFT JOIN
+						        pub.menu m ON r.uuid = m.restaurant
+						    WHERE
+						        r.isverified = true
+						    LIMIT ? OFFSET ?
+						)
+						SELECT * FROM paginated_restaurants;
+						""";
+
+		int totalRecords = 0;
+
+	}
+
+
+	@Override
+	public List<HashMap<String, Object>> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit) {
+		List<HashMap<String, Object>> restaurants = new ArrayList<>();
+		String sql = """
+						SELECT 
+						restaurant AS restaurantUUID,
+						split_part(latlong, ',', 1)::DOUBLE PRECISION AS latitude,
+						split_part(latlong, ',', 2)::DOUBLE PRECISION AS longitude,
+						(6371 * ACOS(
+						  COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
+						  COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
+						  SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
+						)) AS distance
+						FROM pub.locations
+						WHERE isverified = true
+						AND (6371 * ACOS(
+						  COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
+						  COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
+						  SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
+						)) <= ?
+						ORDER BY distance
+						LIMIT ? OFFSET ?;
+						""";
+
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(sql)) {
+
+			// Set query parameters
+			statement.setDouble(1, clientLat);
+			statement.setDouble(2, clientLon);
+			statement.setDouble(3, clientLat);
+			statement.setDouble(4, clientLat);
+			statement.setDouble(5, clientLon);
+			statement.setDouble(6, clientLat);
+			statement.setDouble(7, radius);
+
+			int offset = (page - 1) * limit;
+			statement.setInt(8, limit);
+			statement.setInt(9, offset);
+
+			ResultSet resultSet = statement.executeQuery();
+
+			// Process the result set
+			while (resultSet.next()) {
+				HashMap<String, Object> restaurant = new HashMap<>();
+//                restaurant.put("restaurantUUID", resultSet.getString("restaurantUUID"));
+				restaurant.put("restaurant", getRestaurantByUUID(UUID.fromString(resultSet.getString("restaurantUUID"))).get(0));
+//				getRestaurantByUUID()
+				restaurant.put("latitude", resultSet.getDouble("latitude"));
+				restaurant.put("longitude", resultSet.getDouble("longitude"));
+				restaurant.put("distance", resultSet.getDouble("distance"));
+				restaurants.add(restaurant);
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting nearby restaurants: " + e.getMessage()).log();
+		}
+		return restaurants;
 	}
 }
