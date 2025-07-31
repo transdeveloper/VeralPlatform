@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<!--
+  ~ Copyright © 2025 TheFinnaCompany Ltd. All rights reserved.
+  ~ This file is proprietary and confidential. By accessing, using, or modifying this file, you agree to the following:
+  ~ 1. All intellectual property rights are owned exclusively by TheFinnaCompany Ltd.
+  ~ 2. This file is intended solely for internal use within TheFinnaCompany Ltd.
+  ~    Unauthorized distribution, modification, or external use is strictly prohibited.
+  ~ 3. All contributions (code, documentation, etc.) become the sole property of TheFinnaCompany Ltd.
+  ~ 4. Internal confidentiality and non-disclosure agreements fully apply to this file.
+  ~ 5. Any unauthorized use or disclosure may result in legal consequences.
+  ~ For questions or policy clarifications, contact: engineering@finnacloud.com
+  -->
+
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
@@ -8,6 +20,7 @@
     <artifactId>VeralPlatform</artifactId>
     <version>1.0</version>
     <packaging>pom</packaging>
+
     <modules>
         <module>Platform</module>
         <module>post-build</module>
@@ -27,7 +40,6 @@
     </properties>
 
     <dependencies>
-        <!-- https://mvnrepository.com/artifact/org.projectlombok/lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -35,4 +47,21 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

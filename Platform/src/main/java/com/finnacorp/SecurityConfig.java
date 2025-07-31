@@ -38,6 +38,7 @@ public class SecurityConfig {
 		accessibleUrls.add("/health");
 		accessibleUrls.add("/v1/auth/**");
 		accessibleUrls.add("/v1/restaurant/*");
+		accessibleUrls.add("/v1/restaurant*");
 		accessibleUrls.add("/v1/restaurant/*/menu");
 //		accessibleUrls.add("/v1/**");
 		accessibleUrls.add("/error");

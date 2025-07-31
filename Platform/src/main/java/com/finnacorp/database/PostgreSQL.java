@@ -21,7 +21,10 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 import java.sql.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.UUID;
 
 public class PostgreSQL implements Database {
 
@@ -653,12 +656,15 @@ public class PostgreSQL implements Database {
 								resultSet.getString("main_category"),
 								resultSet.getBoolean("isverified"),
 								resultSet.getString("latlong")
-						);
+				);
 				restaurants.add(restaurant);
 			}
 
 			RestaurantMain.GetRestaurantsWithPageAndLimitResponse response = new RestaurantMain.GetRestaurantsWithPageAndLimitResponse(totalRecords, restaurants);
-
+			// log everythig
+			for (Restaurant restaurant : restaurants) {
+				System.out.println(restaurant.displayName);
+			}
 			return response;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting all restaurants with page and limit: " + e.getMessage()).log();
@@ -718,7 +724,7 @@ public class PostgreSQL implements Database {
 								resultSet.getString("main_category"),
 								resultSet.getBoolean("isverified"),
 								resultSet.getString("latlong")
-						);
+				);
 				restaurants.add(restaurant);
 			}
 			return restaurants;
@@ -730,18 +736,18 @@ public class PostgreSQL implements Database {
 
 	public int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius) {
 		String countSql = """
-								SELECT COUNT(*) AS total
-								FROM database.locations
-								WHERE isverified = true
-								  AND (6371 * ACOS(
-								        COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
-								        COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
-								        SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
-								      )) <= ?;
-								""";
+						SELECT COUNT(*) AS total
+						FROM database.locations
+						WHERE isverified = true
+						  AND (6371 * ACOS(
+						        COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
+						        COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
+						        SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
+						      )) <= ?;
+						""";
 
 		try (Connection connection = getConnection();
-			 PreparedStatement statement = connection.prepareStatement(countSql)) {
+		     PreparedStatement statement = connection.prepareStatement(countSql)) {
 
 			// Set query parameters
 			statement.setDouble(1, clientLat);
