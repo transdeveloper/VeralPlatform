@@ -38,9 +38,9 @@ public class RestaurantMain {
 	@CrossOrigin(origins = "*")
 	@GetMapping(value = "/nearby", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Object> getNearbyRestaurants(
-					@RequestParam(defaultValue = "10") Integer limit,
-					@RequestParam(defaultValue = "1") Integer page,
-					@RequestParam(defaultValue = "0,0") String location) {
+					@RequestParam(name = "limit", defaultValue = "10") Integer limit,
+					@RequestParam(name = "page", defaultValue = "1") Integer page,
+					@RequestParam(name = "location", defaultValue = "0,0") String location) {
 		if (page < 1 || limit < 1) {
 			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
@@ -84,8 +84,8 @@ public class RestaurantMain {
 	@CrossOrigin(origins = "*")
 	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Object> getRestaurantsWithPageAndLimit(
-					@RequestParam(defaultValue = "10") Integer limit,
-					@RequestParam(defaultValue = "1") Integer page) {
+					@RequestParam(name = "limit", defaultValue = "10") Integer limit,
+					@RequestParam(name = "page", defaultValue = "1") Integer page) {
 		if (page < 1 || limit < 1) {
 			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
