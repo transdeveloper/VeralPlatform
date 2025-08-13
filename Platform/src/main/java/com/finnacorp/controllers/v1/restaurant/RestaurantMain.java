@@ -30,7 +30,7 @@ import java.util.*;
 @Slf4j
 @CrossOrigin(origins = "*")
 @RestController
-@RequestMapping("/v1/restaurant/")
+@RequestMapping("/v1/restaurant")
 public class RestaurantMain {
 
 

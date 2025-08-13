@@ -28,7 +28,6 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
 	@Autowired
 	private JwtRequestFilter jwtRequestFilter;
 
@@ -37,6 +36,7 @@ public class SecurityConfig {
 		List<String> accessibleUrls = new ArrayList<>();
 		accessibleUrls.add("/health");
 		accessibleUrls.add("/v1/auth/**");
+		accessibleUrls.add("/v1/restaurant");
 		accessibleUrls.add("/v1/restaurant/*");
 		accessibleUrls.add("/v1/restaurant*");
 		accessibleUrls.add("/v1/restaurant/*/menu");
