@@ -620,8 +620,8 @@ public class PostgreSQL implements Database {
 
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
-			statement.setInt(1, page);
-			statement.setInt(2, limit);
+			statement.setInt(1, limit);
+			statement.setInt(2, (page - 1) * limit);
 			ResultSet resultSet = statement.executeQuery();
 
 			LinkedList<Restaurant> restaurants = new LinkedList<>();
