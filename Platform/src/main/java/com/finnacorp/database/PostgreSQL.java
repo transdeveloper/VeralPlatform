@@ -613,29 +613,7 @@ public class PostgreSQL implements Database {
 	public RestaurantMain.GetRestaurantsWithPageAndLimitResponse getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
 		// Combined query for data retrieval and count
 		String query = """
-						WITH paginated_restaurants AS (
-						    SELECT DISTINCT
-						        r.uuid,
-						        r.display_name,
-						        r.isverified,
-						        r.main_category,
-						        l.phone,
-						        l.latlong,
-						        l.isverified AS location_verified,
-						        l.key AS location_key,
-						        m.restaurant AS menu,
-						        COUNT(*) OVER () AS total_count
-						    FROM
-						        pub.restaurants r
-						    LEFT JOIN
-						        pub.locations l ON r.uuid = l.restaurant
-						    LEFT JOIN
-						        pub.menu m ON r.uuid = m.restaurant
-						    WHERE
-						        r.isverified = true
-						    LIMIT ? OFFSET ?
-						)
-						SELECT * FROM paginated_restaurants;
+						SELECT * FROM pub.restaurants r LIMIT ? OFFSET ?;
 						""";
 
 		int totalRecords = 0;
