@@ -53,6 +53,8 @@ public class MainPlatform {
 							of this software is strictly prohibited.
 						
 							Starting BusinessPlatform... %s
+						
+							--- NEW PLATFORM ---
 						%n""", isProduction ? "" : "\n\nWARNING: SERVER IS NOT IN PRODUCTION MODE. DEBUGGING ENABLED.\nSENSITIVE INFORMATION MAY BE EXPOSED. DO NOT ALLOW PUBLIC ACCESS.");
 
 		boolean isPrParamPresent = false;

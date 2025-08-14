@@ -638,11 +638,11 @@ public class PostgreSQL implements Database {
 				restaurants.add(restaurant);
 			}
 
-			RestaurantMain.GetRestaurantsWithPageAndLimitResponse response = new RestaurantMain.GetRestaurantsWithPageAndLimitResponse(totalRecords, restaurants);
+			RestaurantMain.GetRestaurantsWithPageAndLimitResponse response = new RestaurantMain.GetRestaurantsWithPageAndLimitResponse(totalRecords, page, limit, restaurants);
 			// log everythig
-			for (Restaurant restaurant : restaurants) {
-				System.out.println(restaurant.displayName);
-			}
+//			for (Restaurant restaurant : restaurants) {
+//				System.out.println(restaurant.displayName);
+//			}
 			return response;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting all restaurants with page and limit: " + e.getMessage()).log();
