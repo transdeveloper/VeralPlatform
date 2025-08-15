@@ -654,7 +654,7 @@ public class PostgreSQL implements Database {
 	public LinkedList<Restaurant> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit) {
 		String sql = """
 						SELECT 
-						*,
+						restaurant AS restaurantUUID,
 						split_part(latlong, ',', 1)::DOUBLE PRECISION AS latitude,
 						split_part(latlong, ',', 2)::DOUBLE PRECISION AS longitude,
 						(6371 * ACOS(
@@ -662,7 +662,7 @@ public class PostgreSQL implements Database {
 						  COS(RADIANS(split_part(latlong, ',', 2)::DOUBLE PRECISION) - RADIANS(?)) +
 						  SIN(RADIANS(?)) * SIN(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION))
 						)) AS distance
-						FROM pub.restaurants
+						FROM pub.locations
 						WHERE isverified = true
 						AND (6371 * ACOS(
 						  COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
@@ -696,7 +696,7 @@ public class PostgreSQL implements Database {
 			// Process the result set
 			while (resultSet.next()) {
 				Restaurant restaurant = new Restaurant(
-								UUID.fromString(resultSet.getString("uuid")),
+								UUID.fromString(resultSet.getString("restaurantUUID")),
 								null,
 								resultSet.getString("display_name"),
 								resultSet.getString("main_category"),
@@ -715,7 +715,7 @@ public class PostgreSQL implements Database {
 	public int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius) {
 		String countSql = """
 						SELECT COUNT(*) AS total
-						FROM pub.restaurants
+						FROM database.locations
 						WHERE isverified = true
 						  AND (6371 * ACOS(
 						        COS(RADIANS(?)) * COS(RADIANS(split_part(latlong, ',', 1)::DOUBLE PRECISION)) *
