@@ -13,6 +13,7 @@
 package com.finnacorp.models;
 
 import com.fasterxml.jackson.annotation.JsonView;
+import com.finnacorp.Views;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,21 +23,21 @@ import java.util.UUID;
 @Setter
 public class Restaurant {
 
-	@JsonView(ExternalView.class)
+	@JsonView(Views.Public.class)
 	public UUID uuid;
 
-	@JsonView(InternalView.class)
+	@JsonView(Views.Internal.class)
 	public UUID ownerUUID;
 
-	@JsonView(ExternalView.class)
+	@JsonView(Views.Public.class)
 	public String displayName;
-	@JsonView(ExternalView.class)
+	@JsonView(Views.Public.class)
 	public String mainCategory;
-	@JsonView(InternalView.class)
+	@JsonView(Views.Public.class)
 	public Boolean isVerified;
-	@JsonView(ExternalView.class)
+	@JsonView(Views.Public.class)
 	public String latlong;
-	@JsonView(ExternalView.class)
+	@JsonView(Views.Internal.class)
 	public Menu menu;
 
 	public Restaurant(UUID uuid, UUID ownerUUID, String displayName, String mainCategory, Boolean isVerified, String latlong) {

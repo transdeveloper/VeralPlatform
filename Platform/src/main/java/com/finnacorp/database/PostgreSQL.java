@@ -610,13 +610,25 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public RestaurantMain.GetRestaurantsWithPageAndLimitResponse getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
-		// Combined query for data retrieval and count
+	public int getAllRestaurantCount() {
+		String query = "SELECT COUNT(*) AS total FROM pub.restaurants WHERE isverified = true";
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			ResultSet resultSet = statement.executeQuery();
+			if (resultSet.next()) {
+				return resultSet.getInt("total");
+			}
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting total count of all restaurants: " + e.getMessage()).log();
+		}
+		return 0;
+	}
+
+	@Override
+	public LinkedList<Restaurant> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit) {
 		String query = """
 						SELECT * FROM pub.restaurants r LIMIT ? OFFSET ?;
 						""";
-
-		int totalRecords = 0;
 
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
@@ -638,12 +650,7 @@ public class PostgreSQL implements Database {
 				restaurants.add(restaurant);
 			}
 
-			RestaurantMain.GetRestaurantsWithPageAndLimitResponse response = new RestaurantMain.GetRestaurantsWithPageAndLimitResponse(totalRecords, page, limit, restaurants);
-			// log everythig
-//			for (Restaurant restaurant : restaurants) {
-//				System.out.println(restaurant.displayName);
-//			}
-			return response;
+			return restaurants;
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting all restaurants with page and limit: " + e.getMessage()).log();
 		}

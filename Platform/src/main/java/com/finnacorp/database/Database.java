@@ -71,7 +71,9 @@ public interface Database {
 
 	UserAddress getUserAddressByCid(User user, int cid);
 
-	RestaurantMain.GetRestaurantsWithPageAndLimitResponse getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
+	int getAllRestaurantCount();
+
+	LinkedList<Restaurant> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
 
 	int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius);
 }
