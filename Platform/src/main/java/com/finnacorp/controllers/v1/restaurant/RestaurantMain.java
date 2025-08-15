@@ -12,9 +12,7 @@
 
 package com.finnacorp.controllers.v1.restaurant;
 
-import com.fasterxml.jackson.annotation.JsonView;
 import com.finnacorp.MainPlatform;
-import com.finnacorp.Views;
 import com.finnacorp.models.Restaurant;
 import com.finnacorp.models.User;
 import lombok.Getter;
@@ -23,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.json.MappingJacksonValue;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,7 +40,9 @@ public class RestaurantMain {
 	public ResponseEntity<Object> getNearbyRestaurants(
 					@RequestParam(name = "limit", defaultValue = "10") Integer limit,
 					@RequestParam(name = "page", defaultValue = "1") Integer page,
-					@RequestParam(name = "location", defaultValue = "0,0") String location) {
+					@RequestParam(name = "location", defaultValue = "0,0") String location,
+					@RequestParam(name = "maxDistance", defaultValue = "5") Integer maxRadius
+	) {
 		if (page < 1 || limit < 1) {
 			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
@@ -60,8 +59,8 @@ public class RestaurantMain {
 		double latitude = Double.parseDouble(latlong[0]);
 		double longitude = Double.parseDouble(latlong[1]);
 
-		LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getNearbyRestaurants(latitude, longitude, 5, page, limit);
-		int total = MainPlatform.mainDatabase.getNearbyRestaurantsCount(latitude, longitude, 5);
+		LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getNearbyRestaurants(latitude, longitude, maxRadius, page, limit);
+		int total = MainPlatform.mainDatabase.getNearbyRestaurantsCount(latitude, longitude, maxRadius);
 		if (restaurants == null) {
 			return new ResponseEntity<>(Map.of("restaurants", Collections.emptyList(), "total", 0, "success", true, "timestamp", new Date().getTime()), HttpStatus.OK);
 		}
@@ -70,15 +69,11 @@ public class RestaurantMain {
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
-
 	@CrossOrigin(origins = "*")
 	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
-	@JsonView(Views.Public.class)
 	public ResponseEntity<Object> getRestaurantsWithPageAndLimit(
 					@RequestParam(name = "limit", defaultValue = "10") Integer limit,
 					@RequestParam(name = "page", defaultValue = "1") Integer page) {
-
-
 		if (page < 1 || limit < 1) {
 			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
@@ -86,7 +81,6 @@ public class RestaurantMain {
 			return new ResponseEntity<>(Map.of("error", "Limit cannot be more than 25", "i18n", "limit_too_high", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
 		GetRestaurantsWithPageAndLimitResponse response = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
-
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
@@ -146,33 +140,26 @@ public class RestaurantMain {
 		public LinkedList<Restaurant> restaurants;
 
 		public GetNearbyRestaurantsResponse(int page, int total, int totalPages, LinkedList<Restaurant> restaurants) {
-			this.restaurants = restaurants;
 			this.page = page;
-			this.total = restaurants.size() + 1;
+			this.total = total;
 			this.totalPages = totalPages;
+			this.restaurants = restaurants;
 		}
 	}
 
 	@Getter
 	@Setter
 	public static class GetRestaurantsWithPageAndLimitResponse {
-		int total;
-		int totalPages;
-		int page;
-		int limit;
-		MappingJacksonValue restaurants;
+		public int page;
+		public int total;
+		public int totalPages;
+		LinkedList<Restaurant> restaurants;
 
-		public GetRestaurantsWithPageAndLimitResponse(int total, int page, int limit, LinkedList<Restaurant> restaurants) {
-			this.total = restaurants.size() + 1;
-//			this.restaurants = restaurants;
-			MappingJacksonValue value = new MappingJacksonValue(restaurants);
-			value.setSerializationView(Restaurant.ExternalView.class);
-			this.restaurants = value;
-//			(total + limit - 1) / limit
-			this.totalPages = (total + limit - 1) / limit;
+		public GetRestaurantsWithPageAndLimitResponse(int page, int total, int totalPages, LinkedList<Restaurant> restaurants) {
 			this.page = page;
 			this.total = total;
-			this.limit = limit;
+			this.totalPages = totalPages;
+			this.restaurants = restaurants;
 		}
 	}
 
