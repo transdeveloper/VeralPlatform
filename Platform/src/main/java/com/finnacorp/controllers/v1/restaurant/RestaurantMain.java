@@ -33,6 +33,34 @@ import java.util.*;
 @RequestMapping("/v1/restaurant")
 public class RestaurantMain {
 
+	@CrossOrigin(origins = "*")
+	@GetMapping(value = "/count", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<GetRestaurantCountResponse> getRestaurantCount() {
+		int total = MainPlatform.mainDatabase.getAllRestaurantCount();
+		return new ResponseEntity<>(new GetRestaurantCountResponse(total), HttpStatus.OK);
+	}
+
+	public static class GetRestaurantCountResponse {
+		public int total;
+		public GetRestaurantCountResponse(int total) {
+			this.total = total;
+		}
+	}
+
+	@CrossOrigin(origins = "*")
+	@GetMapping(value = "/nearby/count", produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<GetNearbyRestaurantCountResponse> getNearbyRestaurantCount(@RequestParam(name = "location", defaultValue = "0,0") String location) {
+		int total = MainPlatform.mainDatabase.getNearbyRestaurantsCount(Double.parseDouble(location.split(",")[0]), Double.parseDouble(location.split(",")[1]), 5);
+		return new ResponseEntity<>(new GetNearbyRestaurantCountResponse(total), HttpStatus.OK);
+	}
+
+	public static class GetNearbyRestaurantCountResponse {
+		public int total;
+		public GetNearbyRestaurantCountResponse(int total) {
+			this.total = total;
+		}
+	}
+
 
 	// location=1,1&limit=10&page=1
 	@CrossOrigin(origins = "*")
@@ -60,13 +88,20 @@ public class RestaurantMain {
 		double longitude = Double.parseDouble(latlong[1]);
 
 		LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getNearbyRestaurants(latitude, longitude, maxRadius, page, limit);
-		int total = MainPlatform.mainDatabase.getNearbyRestaurantsCount(latitude, longitude, maxRadius);
 		if (restaurants == null) {
 			return new ResponseEntity<>(Map.of("restaurants", Collections.emptyList(), "total", 0, "success", true, "timestamp", new Date().getTime()), HttpStatus.OK);
 		}
 
-		GetNearbyRestaurantsResponse response = new GetNearbyRestaurantsResponse(page, total, total + limit - 1, restaurants);
+		GetNearbyRestaurantsResponse response = new GetNearbyRestaurantsResponse(restaurants);
 		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
+	public static class GetNearbyRestaurantsResponse {
+		public LinkedList<Restaurant> restaurants;
+
+		public GetNearbyRestaurantsResponse(LinkedList<Restaurant> restaurants) {
+			this.restaurants = restaurants;
+		}
 	}
 
 	@CrossOrigin(origins = "*")
@@ -80,8 +115,19 @@ public class RestaurantMain {
 		if (limit > 25) {
 			return new ResponseEntity<>(Map.of("error", "Limit cannot be more than 25", "i18n", "limit_too_high", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
-		GetRestaurantsWithPageAndLimitResponse response = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
+		LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
+		GetRestaurantsWithPageAndLimitResponse response = new GetRestaurantsWithPageAndLimitResponse(restaurants);
 		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
+	@Getter
+	@Setter
+	public static class GetRestaurantsWithPageAndLimitResponse {
+		LinkedList<Restaurant> restaurants;
+
+		public GetRestaurantsWithPageAndLimitResponse(LinkedList<Restaurant> restaurants) {
+			this.restaurants = restaurants;
+		}
 	}
 
 	@GetMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -131,36 +177,6 @@ public class RestaurantMain {
 
 		boolean deleted = MainPlatform.mainDatabase.deleteRestaurant(uuid, user);
 		return ResponseEntity.status(deleted ? HttpStatus.OK : HttpStatus.NOT_FOUND).body(new deleteResponse(uuid, deleted));
-	}
-
-	public static class GetNearbyRestaurantsResponse {
-		public int page;
-		public int total;
-		public int totalPages;
-		public LinkedList<Restaurant> restaurants;
-
-		public GetNearbyRestaurantsResponse(int page, int total, int totalPages, LinkedList<Restaurant> restaurants) {
-			this.page = page;
-			this.total = total;
-			this.totalPages = totalPages;
-			this.restaurants = restaurants;
-		}
-	}
-
-	@Getter
-	@Setter
-	public static class GetRestaurantsWithPageAndLimitResponse {
-		public int page;
-		public int total;
-		public int totalPages;
-		LinkedList<Restaurant> restaurants;
-
-		public GetRestaurantsWithPageAndLimitResponse(int page, int total, int totalPages, LinkedList<Restaurant> restaurants) {
-			this.page = page;
-			this.total = total;
-			this.totalPages = totalPages;
-			this.restaurants = restaurants;
-		}
 	}
 
 	@Getter
