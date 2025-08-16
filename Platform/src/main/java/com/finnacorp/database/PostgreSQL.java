@@ -270,7 +270,7 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public RestaurantMain.getRestaurantResponse getRestaurantByUUID(UUID uuid) {
+	public Restaurant getRestaurantByUUID(UUID uuid) {
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(
 						     "SELECT * FROM pub.restaurants WHERE uuid = ? AND isverified = true LIMIT 1")) {
@@ -278,8 +278,14 @@ public class PostgreSQL implements Database {
 			ResultSet resultSet = statement.executeQuery();
 
 			if (resultSet.next()) {
-				return new RestaurantMain.getRestaurantResponse(resultSet.getObject("uuid", UUID.class), resultSet.getString("display_name"), resultSet.getString("main_category"), resultSet.getString("latlong"));
-			}
+				return new Restaurant(
+						resultSet.getObject("uuid", UUID.class),
+						resultSet.getObject("owner", UUID.class),
+						resultSet.getString("display_name"),
+						resultSet.getString("main_category"),
+						resultSet.getBoolean("isverified"),
+						resultSet.getString("latlong")
+				);			}
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant: " + e.getMessage()).log();
 		}
@@ -382,19 +388,21 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
-	public RestaurantMain.getRestaurantResponse getRestaurantByMenuUUID(UUID uuid) throws Exception {
-		String query = "SELECT r.uuid, r.display_name, r.main_category, r.latlong FROM pub.restaurants r JOIN pub.menu m ON r.menu = m.uuid WHERE m.uuid = ? LIMIT 1";
+	public Restaurant getRestaurantByMenuUUID(UUID uuid) throws Exception {
+		String query = "SELECT r.uuid, r.display_name, r.main_category, r.latlong, r.isverified, r.owner FROM pub.restaurants r JOIN pub.menu m ON r.menu = m.uuid WHERE m.uuid = ? LIMIT 1";
 		try (Connection connection = getConnection();
 		     PreparedStatement statement = connection.prepareStatement(query)) {
 			statement.setObject(1, uuid, Types.OTHER);
 			ResultSet resultSet = statement.executeQuery();
 			if (resultSet.next()) {
-				return new RestaurantMain.getRestaurantResponse(
-								resultSet.getObject("uuid", UUID.class),
-								resultSet.getString("display_name"),
-								resultSet.getString("main_category"),
-								resultSet.getString("latlong")
-				);
+				return new Restaurant(
+						resultSet.getObject("uuid", UUID.class),
+						resultSet.getObject("owner", UUID.class),
+						resultSet.getString("display_name"),
+						resultSet.getString("main_category"),
+						resultSet.getBoolean("isverified"),
+						resultSet.getString("latlong")
+						);
 			}
 		} catch (SQLException e) {
 			new Logger(Logger.LogLevel.ERROR, "Error getting restaurant by menu UUID: " + e.getMessage()).log();

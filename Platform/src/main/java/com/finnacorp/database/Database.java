@@ -39,7 +39,7 @@ public interface Database {
 
 	boolean addBillingMethod(User user, BillingMethod billingMethod) throws Exception;
 
-	RestaurantMain.getRestaurantResponse getRestaurantByUUID(UUID uuid);
+	Restaurant getRestaurantByUUID(UUID uuid);
 
 	boolean deleteRestaurant(UUID uuid, User user);
 
@@ -52,7 +52,7 @@ public interface Database {
 	Menu getMenuByUUID(UUID uuid);
 
 
-	RestaurantMain.getRestaurantResponse getRestaurantByMenuUUID(UUID uuid) throws Exception;
+	Restaurant getRestaurantByMenuUUID(UUID uuid) throws Exception;
 
 	boolean addMenu(Menu menu);
 

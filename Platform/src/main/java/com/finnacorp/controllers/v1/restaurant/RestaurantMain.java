@@ -137,55 +137,6 @@ public class RestaurantMain {
 		}
 	}
 
-	@GetMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<getRestaurantResponse> getRestaurant(@PathVariable("uuid") UUID uuid) {
-		getRestaurantResponse response;
-		response = MainPlatform.mainDatabase.getRestaurantByUUID(uuid);
-		if (response == null) {
-			return new ResponseEntity<>(new getRestaurantResponse(null, null, null, null), org.springframework.http.HttpStatus.NOT_FOUND);
-		}
-		return new ResponseEntity<>(response, HttpStatus.OK);
-	}
-
-	@PutMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-	public void addRestaurant(@PathVariable String uuid, @RequestBody getRestaurantResponse restaurant) {
-		// This method is not implemented in the original code.
-		// You can implement it based on your requirements.
-		log.warn("PUT request to add restaurant with UUID {} is not implemented.", uuid);
-	}
-
-	@DeleteMapping(value = "/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<Object> deleteRestaurant(@PathVariable("uuid") UUID uuid, Principal principal) {
-		if (principal == null) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-							"message", "You are not authenticated.",
-							"success", false
-			));
-		}
-
-		Object principalObj = ((UsernamePasswordAuthenticationToken) principal).getPrincipal();
-		if (!(principalObj instanceof User user)) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-							"message", "You are not authenticated.",
-							"success", false
-			));
-		}
-
-		if (!MainPlatform.mainDatabase.doesRestaurantExist(uuid)) {
-			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new deleteResponse(uuid, false));
-		}
-
-		if (!MainPlatform.mainDatabase.canManageRestaurant(uuid, user)) {
-			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-							"message", "You are not authorized to delete this restaurant.",
-							"success", false
-			));
-		}
-
-		boolean deleted = MainPlatform.mainDatabase.deleteRestaurant(uuid, user);
-		return ResponseEntity.status(deleted ? HttpStatus.OK : HttpStatus.NOT_FOUND).body(new deleteResponse(uuid, deleted));
-	}
-
 	@Getter
 	public static class getRestaurantResponse {
 		public String message;
