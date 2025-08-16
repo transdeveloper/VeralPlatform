@@ -75,5 +75,7 @@ public interface Database {
 
 	LinkedList<Restaurant> getAllRestaurantDataWithPageAndLimit(Integer page, Integer limit);
 
+	LinkedList<Restaurant> getAllRestaurantDataWithPageAndLimitSearchByKeyword(Integer page, Integer limit, String keyword);
+
 	int getNearbyRestaurantsCount(double clientLat, double clientLon, double radius);
 }

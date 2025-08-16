@@ -108,16 +108,23 @@ public class RestaurantMain {
 	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<Object> getRestaurantsWithPageAndLimit(
 					@RequestParam(name = "limit", defaultValue = "10") Integer limit,
-					@RequestParam(name = "page", defaultValue = "1") Integer page) {
+					@RequestParam(name = "page", defaultValue = "1") Integer page,
+					@RequestParam(name = "keyword", defaultValue = "") String keyword) {
 		if (page < 1 || limit < 1) {
 			return new ResponseEntity<>(Map.of("error", "Invalid page number", "i18n", "invalid_page_number", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
 		if (limit > 25) {
 			return new ResponseEntity<>(Map.of("error", "Limit cannot be more than 25", "i18n", "limit_too_high", "success", false, "timestamp", new Date().getTime()), HttpStatus.BAD_REQUEST);
 		}
-		LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
-		GetRestaurantsWithPageAndLimitResponse response = new GetRestaurantsWithPageAndLimitResponse(restaurants);
-		return new ResponseEntity<>(response, HttpStatus.OK);
+		if (!keyword.isEmpty()) {
+			LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimitSearchByKeyword(page, limit, keyword);
+			GetRestaurantsWithPageAndLimitResponse response = new GetRestaurantsWithPageAndLimitResponse(restaurants);
+			return new ResponseEntity<>(response, HttpStatus.OK);
+		} else {
+			LinkedList<Restaurant> restaurants = MainPlatform.mainDatabase.getAllRestaurantDataWithPageAndLimit(page, limit);
+			GetRestaurantsWithPageAndLimitResponse response = new GetRestaurantsWithPageAndLimitResponse(restaurants);
+			return new ResponseEntity<>(response, HttpStatus.OK);
+		}
 	}
 
 	@Getter

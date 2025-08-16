@@ -658,6 +658,55 @@ public class PostgreSQL implements Database {
 	}
 
 	@Override
+	public LinkedList<Restaurant> getAllRestaurantDataWithPageAndLimitSearchByKeyword(Integer page, Integer limit, String keyword) {
+		String query = """
+						SELECT
+							*,
+							similarity(
+								lower(f_unaccent(display_name)),
+								lower(f_unaccent(?))
+							) AS score
+						FROM
+							restaurants
+						WHERE
+							lower(f_unaccent(display_name)) % lower(f_unaccent(?))
+						ORDER BY
+							similarity(
+								lower(f_unaccent(display_name)),
+								lower(f_unaccent(?))
+							) DESC
+						LIMIT 15;
+						""";
+
+		try (Connection connection = getConnection();
+		     PreparedStatement statement = connection.prepareStatement(query)) {
+			statement.setString(1, keyword);
+			statement.setString(2, keyword);
+			statement.setString(3, keyword);
+			ResultSet resultSet = statement.executeQuery();
+
+			LinkedList<Restaurant> restaurants = new LinkedList<>();
+
+			while (resultSet.next()) {
+				Restaurant restaurant = new Restaurant(
+								UUID.fromString(resultSet.getString("uuid")),
+								null,
+								resultSet.getString("display_name"),
+								resultSet.getString("main_category"),
+								resultSet.getBoolean("isverified"),
+								resultSet.getString("latlong")
+				);
+				restaurants.add(restaurant);
+			}
+
+			return restaurants;
+		} catch (SQLException e) {
+			new Logger(Logger.LogLevel.ERROR, "Error getting all restaurants with page and limit: " + e.getMessage()).log();
+		}
+		return null;
+	}
+
+	@Override
 	public LinkedList<Restaurant> getNearbyRestaurants(double clientLat, double clientLon, double radius, Integer page, Integer limit) {
 		String sql = """
 						SELECT 
