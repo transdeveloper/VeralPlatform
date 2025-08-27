@@ -95,6 +95,7 @@ public class LoginController {
 			put("token", randomString);
 			put("i18n", "login_success");
 			put("message", "Login successful");
+			put("expiresAt", System.currentTimeMillis() + TimeUnit.HOURS.toMillis(1));
 			put("timestamp", System.currentTimeMillis());
 		}}, HttpStatus.OK);
 	}

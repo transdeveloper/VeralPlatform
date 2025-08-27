@@ -432,7 +432,7 @@ public class CartController {
 			orderDetails.put("chargeId", cCharge.getId());
 			orderDetails.put("timestamp", System.currentTimeMillis());
 			orderDetails.put("status", "AWAITING_CONFIRMATION_FROM_MERCHANT");
-			
+
 			//keep status in both the db and redis, although update both redis and db, if tracking live, just read from redis
 			// so if merchant confirms, we can update the status to ORDER_PREPARING on both redis and db
 
