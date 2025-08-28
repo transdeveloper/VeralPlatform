@@ -13,34 +13,21 @@
 package com.finnacorp.controllers;
 
 import com.finnacorp.MainPlatform;
-import com.finnacorp.controllers.common.SimpleApiResponse;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.util.Map;
 
 @RestController
 @RequestMapping("")
 public class IndexController {
-	
 	@GetMapping(value = "", produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<SimpleApiResponse<Map<String, Object>>> index() {
+	public ResponseEntity<Map<Object, Object>> index() {
 		String runtimeMode = MainPlatform.isProduction ? "production" : "development";
 		String applicationVersion = MainPlatform.buildVersion;
-		
-		Map<String, Object> appInfo = Map.of(
-			"status", "ok",
-			"runtime-mode", runtimeMode,
-			"application-author", "TheFinnaCompany Ltd",
-			"application-name", "Veral Platform",
-			"application-version", applicationVersion,
-			"timestamp", Instant.now()
-		);
-		
-		return ResponseEntity.ok(SimpleApiResponse.success(appInfo, "Application is running"));
+		return ResponseEntity.ok(Map.of("status", "ok", "runtime-mode", runtimeMode, "application-author", "TheFinnaCompany Ltd", "application-name", "business-platform", "application-version", applicationVersion));
 	}
 }
